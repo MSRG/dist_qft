@@ -1,7 +1,9 @@
 qpu_size=4, num_qubits=8, num_partitions=2
 Number of qubits in circuit 8
 Min e-bit count: 4
-Time taken for PYTKET_PE: 0.017289161682128906 seconds
+Post-extraction e-bit count: 12
+Time taken for PYTKET_PE: 0.02078723907470703 seconds
+Time_fixing taken for PYTKET_PE: 0.2758960723876953 seconds
 Detached count for PYTKET_PE: 2 gates
 
 

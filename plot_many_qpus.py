@@ -34,7 +34,9 @@ def plot_results():
     qubit_counts = {method:[] for method in method_names}
     partition_counts = {method:[] for method in method_names}
     e_bit_counts = {method:[] for method in method_names}
+    e_bit_counts_post = {method:[] for method in method_names}
     times = {method:[] for method in method_names}
+    times_fixing = {method:[] for method in method_names}
     
 
     for filename, method_name in zip(result_filenames, method_names):
@@ -55,10 +57,16 @@ def plot_results():
                 elif "Min e-bit count" in line:
                     e_bit_count = int(line.split(":")[1].strip())
                     e_bit_counts[method_name].append(e_bit_count)
+                elif "Post-extraction e-bit count" in line:
+                    e_bit_count_post = int(line.split(":")[1].strip())
+                    e_bit_counts_post[method_name].append(e_bit_count_post)
                 elif "Time taken" in line:
                     time = float(line.split(":")[1].split()[0].strip())
                     times[method_name].append(time)
-
+                elif "Time_fixing taken" in line:
+                    time_fixing = float(line.split(":")[1].split()[0].strip())
+                    times_fixing[method_name].append(time_fixing)
+                    
     for i in range(len(method_names)-1):
         assert partition_counts[method_names[i]] == partition_counts[method_names[i+1]], f"Partition count do not match across methods {method_names[i]} and {method_names[i+1]}"
     partition_counts = partition_counts[method_names[0]]
@@ -70,15 +78,23 @@ def plot_results():
     width = 1 / (len(method_names)+1)  # the width of the bars
     figsize=(width*len(partition_counts)*20, 5)
 
-    # Plot e-bit count vs num_qubits
+    # Plot e-bit count vs num_qubits, stacked like the times: the bottom
+    # segment is the pre-extraction cost and the upper segment is the
+    # e-bits added by circuit extraction, so the bar height is the
+    # post-extraction (total) e-bit count.
     plt.figure(figsize=figsize)
     for i, (method, e_bit_count) in enumerate(e_bit_counts.items()):
         offset = width * i
-        rects = plt.bar(x + offset, e_bit_count, width, label=method)
+        color = plt.cm.tab10(i % 10)
+        e_bit_count_added = [max(0, post - pre) for pre, post in zip(e_bit_count, e_bit_counts_post[method])]
+        rects = plt.bar(x + offset, e_bit_count, width, label=method, color=color)
+        lower_labels = [pre if added >= 2 else "" for pre, added in zip(e_bit_count, e_bit_count_added)]
+        plt.bar_label(rects, labels=lower_labels, padding=3)
+        rects = plt.bar(x + offset, e_bit_count_added, width, bottom=e_bit_count, color=color, alpha=0.45)
         plt.bar_label(rects, padding=3)
     plt.xlabel("Number of QPUs")
     plt.ylabel("Min E-bit Count")
-    plt.title(f"E-bit Count vs. Number of {qpu_size}-qubit QPUs")
+    plt.title(f"E-bit Count (distribution + extraction overhead) vs. Number of {qpu_size}-qubit QPUs")
     plt.xticks(x, partition_counts)
     plt.legend(loc='upper left', ncols=len(method_names))
     plt.legend()
@@ -95,11 +111,17 @@ def plot_results():
             return str(int(f))
     for i, (method, time) in enumerate(times.items()):
         offset = width * i
-        rects = plt.bar(x + offset, time, width, label=method)
+        color = plt.cm.tab10(i % 10)
+        # The upper label shows the cumulative total, so only print the
+        # lower label when the two values are at least 2 apart.
+        lower_labels = [formatter(t) if tf >= 2 else "" for t, tf in zip(time, times_fixing[method])]
+        rects = plt.bar(x + offset, time, width, label=method, color=color)
+        plt.bar_label(rects, labels=lower_labels, padding=3)
+        rects = plt.bar(x + offset, times_fixing[method], width, bottom=time, color=color, alpha=0.45)
         plt.bar_label(rects, fmt=formatter, padding=3)
     plt.xlabel("Number of QPUs")
     plt.ylabel("Time (seconds)")
-    plt.title(f"Time vs. Number of {qpu_size}-qubit QPUs")
+    plt.title(f"Time (partitioning + to_circuit) vs. Number of {qpu_size}-qubit QPUs")
     plt.xticks(x, partition_counts)
     plt.legend(loc='upper left', ncols=len(method_names))
     plt.legend()

@@ -1,7 +1,9 @@
 qpu_size=3, num_qubits=9, num_partitions=3
 Number of qubits in circuit 9
 Min e-bit count: 44
-Time taken for FGP-rOEE: 0.01630997657775879 seconds
+Post-extraction e-bit count: 44
+Time taken for FGP-rOEE: 0.007321596145629883 seconds
+Time_fixing taken for FGP-rOEE: 0 seconds
 Detached count for FGP-rOEE: 0 gates
 
 

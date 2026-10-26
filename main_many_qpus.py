@@ -5,6 +5,8 @@ import time
 from pathlib import Path
 
 import numpy as np
+from disqco.circuit_extraction.circuit_extractor import \
+    PartitionedCircuitExtractor
 from disqco.graphs.GCP_hypergraph import QuantumCircuitHyperGraph
 from disqco.graphs.quantum_network import QuantumNetwork
 from disqco.parti.fgp.fgp_roee import main_algorithm as fgp_algorithm
@@ -34,7 +36,8 @@ SEED = 56426435
 def get_QFT_circuit_qiskit(num_qubits):
     circ = QiskitCircuit(num_qubits, name="$$QFT$$")
     for i in range(num_qubits):
-        circ.h(num_qubits-1-i)
+        # disqco circuit extraction only works for u gates
+        circ.u(np.pi/2, 0, np.pi, num_qubits-1-i) # h gate
         for j in range(i + 1, num_qubits):
             circ.cp(np.pi / 2 ** (j - i), num_qubits-1-i, num_qubits-1-j)
     return circ
@@ -46,6 +49,7 @@ def get_QFT_circuit_pytket(num_qubits):
         for j in range(i + 1, num_qubits):
             circ.CU1(1 / 2 ** (j - i), num_qubits-1-i, num_qubits-1-j)
     return circ
+
 
 def _test_GCP(circuit, qpu_sizes, num_partitions, gate_packing):
     start = time.time()
@@ -61,9 +65,11 @@ def _test_GCP(circuit, qpu_sizes, num_partitions, gate_packing):
     )
     stop = time.time()
     duration = stop - start
-    best_score = max_over_time[-1]
-    detached_count = 0
-    return best_score, duration, detached_count
+    duration_fixing = 0
+    # No circuit extraction is performed, so there is no separate
+    # post-extraction cost: the partitioning score is used for both.
+    cost = max_over_time[-1]
+    return cost, cost, duration, duration_fixing, 0
 
 def test_GCP_S(circuit, qpu_sizes, num_partitions):
     return _test_GCP(circuit, qpu_sizes, num_partitions, gate_packing=False)
@@ -81,8 +87,10 @@ def test_FGP(circuit, qpu_sizes, num_partitions):
                                               choose_initial=True)
     stop = time.time()
     duration = stop - start
-    detached_count = 0
-    return cost, duration, detached_count
+    duration_fixing = 0
+    # No circuit extraction is performed, so there is no separate
+    # post-extraction cost: the partitioning cost is used for both.
+    return cost, cost, duration, duration_fixing, 0
 
 def test_MLFM_R(circuit, qpu_sizes, num_partitions):
     quantum_network = QuantumNetwork(qpu_sizes)
@@ -90,7 +98,7 @@ def test_MLFM_R(circuit, qpu_sizes, num_partitions):
     depth = circuit.depth()
     start = time.time()
     assignment = set_initial_partitions(quantum_network, num_qubits, depth)
-    graph = QuantumCircuitHyperGraph(circuit, group_gates=True, anti_diag=True, map_circuit=True)
+    graph = QuantumCircuitHyperGraph(circuit, group_gates=False, anti_diag=True, map_circuit=True)
     assignment_list_MLFMR, cost_list_MLFMR, _ = MLFM_recursive(graph,
                                             assignment,  
                                             qpu_sizes,
@@ -99,16 +107,23 @@ def test_MLFM_R(circuit, qpu_sizes, num_partitions):
     stop = time.time()
     duration = stop - start
     cost = min(cost_list_MLFMR)
-    detached_count = 0
-    # assignment = assignment_list_MLFMR[np.argmin(cost_list_MLFMR)]
-    return cost, duration, detached_count
+    assignment = assignment_list_MLFMR[np.argmin(cost_list_MLFMR)]
+    start = time.time()
+    extractor = PartitionedCircuitExtractor(graph=graph, partition_assignment=assignment, qpu_info=qpu_sizes, comm_info=[2]*num_partitions)
+    final_circuit = extractor.extract_partitioned_circuit()
+    stop = time.time()
+    duration_fixing = stop - start
+    partitioned_circuit_opt_EPR = transpile(final_circuit, basis_gates=['cp', 'u', 'EPR'])
+    cost_post = partitioned_circuit_opt_EPR.count_ops().get('EPR', 0)
+    # print(f'Number of communication qubits needed per qpu: {(final_circuit.num_qubits - sum(qpu_sizes))/num_partitions}')
+    return cost, cost_post, duration, duration_fixing, 0
 
 def test_ZV_THY(circuit, qpu_sizes, num_partitions):
     qpu_sizes = sorted(qpu_sizes)
     cost = sum(k*qpu_size for k,qpu_size in enumerate(qpu_sizes))
     duration = 0
-    detached_count = 0
-    return cost, duration, detached_count
+    duration_fixing = 0
+    return cost, cost, duration, duration_fixing, 0
 
 def test_PYTKET_PE(circuit, qpu_sizes, num_partitions):
     qpu_indices = list(range(num_partitions))
@@ -117,7 +132,8 @@ def test_PYTKET_PE(circuit, qpu_sizes, num_partitions):
 
     network = NISQNetwork(
         server_coupling=list(itertools.product(qpu_indices, qpu_indices)), # fully connected
-        server_qubits={qpu_idx:list(qubits_range) for qpu_idx,qubits_range in enumerate(qpu_qubits_ranges)}
+        server_qubits={qpu_idx:list(qubits_range) for qpu_idx,qubits_range in enumerate(qpu_qubits_ranges)},
+        server_ebit_mem={qpu_idx:2 for qpu_idx in qpu_indices}
     )
 
     start = time.time()
@@ -136,18 +152,24 @@ def test_PYTKET_PE(circuit, qpu_sizes, num_partitions):
     stop = time.time()
     duration = stop - start
 
-    cost = distribution.cost()
-    # distributed_circuit = distribution.to_pytket_circuit()
-    # circuit_cost = ebit_cost(distributed_circuit)
+    cost_pre = distribution.cost()
+    # distributed_circuit = distribution.to_pytket_circuit(allow_update=True)
+    # cost_post = ebit_cost(distributed_circuit)
+    # nl_count = distribution.non_local_gate_count()
+    start = time.time()
+    distributed_circuit = distribution.to_pytket_circuit(allow_update=True)
+    stop = time.time()
+    duration_fixing = stop - start
+    cost_post = ebit_cost(distributed_circuit)
     # nl_count = distribution.non_local_gate_count()
     detached_count = distribution.detached_gate_count()
 
-    # print(f"{cost=}")
-    # print(f"{circuit_cost=}")
+    # print(f"{cost_pre=}")
+    # print(f"{cost_post=}")
     # print(f"{nl_count=}")
     # print(f"{detached_count=}")
     
-    return cost, duration, detached_count
+    return cost_pre, cost_post, duration, duration_fixing, detached_count
 
 def test_PYTKET_PHE(circuit, qpu_sizes, num_partitions):
     qpu_indices = list(range(num_partitions))
@@ -156,7 +178,8 @@ def test_PYTKET_PHE(circuit, qpu_sizes, num_partitions):
 
     network = NISQNetwork(
         server_coupling=list(itertools.product(qpu_indices, qpu_indices)), # fully connected
-        server_qubits={qpu_idx:list(qubits_range) for qpu_idx,qubits_range in enumerate(qpu_qubits_ranges)}
+        server_qubits={qpu_idx:list(qubits_range) for qpu_idx,qubits_range in enumerate(qpu_qubits_ranges)},
+        server_ebit_mem={qpu_idx:2 for qpu_idx in qpu_indices}
     )
 
     start = time.time()
@@ -169,10 +192,15 @@ def test_PYTKET_PHE(circuit, qpu_sizes, num_partitions):
     stop = time.time()
     duration = stop - start
 
-    cost = distribution.cost()
+    cost_pre = distribution.cost()
+    start = time.time()
+    distributed_circuit = distribution.to_pytket_circuit(allow_update=True)
+    stop = time.time()
+    duration_fixing = stop - start
+    cost_post = ebit_cost(distributed_circuit)
     detached_count = distribution.detached_gate_count()
 
-    return cost, duration, detached_count
+    return cost_pre, cost_post, duration, duration_fixing, detached_count
 
 def test_PYTKET_AESD(circuit, qpu_sizes, num_partitions):
     qpu_indices = list(range(num_partitions))
@@ -181,7 +209,8 @@ def test_PYTKET_AESD(circuit, qpu_sizes, num_partitions):
 
     network = NISQNetwork(
         server_coupling=list(itertools.product(qpu_indices, qpu_indices)), # fully connected
-        server_qubits={qpu_idx:list(qubits_range) for qpu_idx,qubits_range in enumerate(qpu_qubits_ranges)}
+        server_qubits={qpu_idx:list(qubits_range) for qpu_idx,qubits_range in enumerate(qpu_qubits_ranges)},
+        server_ebit_mem={qpu_idx:2 for qpu_idx in qpu_indices}
     )
 
     start = time.time()
@@ -218,10 +247,15 @@ def test_PYTKET_AESD(circuit, qpu_sizes, num_partitions):
     stop = time.time()
     duration = stop - start
 
-    cost = distribution.cost()
+    cost_pre = distribution.cost()
+    start = time.time()
+    distributed_circuit = distribution.to_pytket_circuit(allow_update=True)
+    stop = time.time()
+    duration_fixing = stop - start
+    cost_post = ebit_cost(distributed_circuit)
     detached_count = distribution.detached_gate_count()
 
-    return cost, duration, detached_count
+    return cost_pre, cost_post, duration, duration_fixing, detached_count
 
 
 def main():
@@ -288,9 +322,11 @@ def main():
             output_string += f"{qpu_size=}, {num_qubits=}, {num_partitions=}\n"
 
             output_string += f'Number of qubits in circuit {num_qubits}\n'
-            best_score, time, detached_count = test_method(circuit, qpu_sizes, num_partitions)
-            output_string += f"Min e-bit count: {best_score}\n"
+            cost_pre, cost_post, time, time_fixing, detached_count = test_method(circuit, qpu_sizes, num_partitions)
+            output_string += f"Min e-bit count: {cost_pre}\n"
+            output_string += f"Post-extraction e-bit count: {cost_post}\n"
             output_string += f"Time taken for {method_name}: {time} seconds\n"
+            output_string += f"Time_fixing taken for {method_name}: {time_fixing} seconds\n"
             output_string += f"Detached count for {method_name}: {detached_count} gates\n\n"
 
         filepath = Path(f'./results_many_qpus/{result_filename}')

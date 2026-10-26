@@ -1,7 +1,9 @@
 qpu_size=3, num_qubits=9, num_partitions=3
 Number of qubits in circuit 9
 Min e-bit count: 9
+Post-extraction e-bit count: 9
 Time taken for ZV_THY: 0 seconds
+Time_fixing taken for ZV_THY: 0 seconds
 Detached count for ZV_THY: 0 gates
 
 
