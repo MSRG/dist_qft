@@ -2,8 +2,8 @@ qpu_size=4, num_qubits=8, num_partitions=2
 Number of qubits in circuit 8
 Min e-bit count: 4
 Post-extraction e-bit count: 4
-Time taken for MLFM_R: 0.07091665267944336 seconds
-Time_fixing taken for MLFM_R: 0.012418270111083984 seconds
+Time taken for MLFM_R: 0.07074546813964844 seconds
+Time_fixing taken for MLFM_R: 0.006901741027832031 seconds
 Detached count for MLFM_R: 0 gates
 
 

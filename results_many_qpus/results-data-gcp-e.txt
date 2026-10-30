@@ -2,7 +2,7 @@ qpu_size=3, num_qubits=9, num_partitions=3
 Number of qubits in circuit 9
 Min e-bit count: 11
 Post-extraction e-bit count: 11
-Time taken for GCP-E: 26.174924850463867 seconds
+Time taken for GCP-E: 25.903403282165527 seconds
 Time_fixing taken for GCP-E: 0 seconds
 Detached count for GCP-E: 0 gates
 

@@ -357,7 +357,7 @@ wheels = [
 [[package]]
 name = "disqco"
 version = "0.0.3"
-source = { git = "https://github.com/ZacharyVernec/DISQCO.git?rev=b47f3bea8550a4c39c7ce0572594d72add5db579#b47f3bea8550a4c39c7ce0572594d72add5db579" }
+source = { git = "https://github.com/ZacharyVernec/DISQCO.git?rev=ef5730a774c933280a329ff3b31d3b649a076b85#ef5730a774c933280a329ff3b31d3b649a076b85" }
 dependencies = [
     { name = "ipykernel" },
     { name = "jupyter-tikz" },
@@ -387,6 +387,7 @@ dependencies = [
     { name = "pygraphviz" },
     { name = "pylatexenc" },
     { name = "pytket-dqc" },
+    { name = "pytket-dqc-cpp" },
     { name = "pytket-qiskit" },
     { name = "qiskit" },
     { name = "qiskit-aer" },
@@ -400,7 +401,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "disqco", git = "https://github.com/ZacharyVernec/DISQCO.git?rev=b47f3bea8550a4c39c7ce0572594d72add5db579" },
+    { name = "disqco", git = "https://github.com/ZacharyVernec/DISQCO.git?rev=ef5730a774c933280a329ff3b31d3b649a076b85" },
     { name = "ipykernel" },
     { name = "jupyter-tikz" },
     { name = "matplotlib" },
@@ -408,7 +409,8 @@ requires-dist = [
     { name = "numpy", specifier = "==2.2.4" },
     { name = "pygraphviz", specifier = ">=1.14" },
     { name = "pylatexenc" },
-    { name = "pytket-dqc", git = "https://github.com/CQCL/pytket-dqc.git" },
+    { name = "pytket-dqc", git = "https://github.com/CQCL/pytket-dqc.git?rev=1ac175ed820ac02366b2ed71b653d5b96fc72ff7" },
+    { name = "pytket-dqc-cpp", git = "https://github.com/ZacharyVernec/pytket-dqc-cpp.git?rev=c2695fe3629adcafbd4920e88bab948fdff9a8f5" },
     { name = "pytket-qiskit", specifier = ">=0.60.0" },
     { name = "qiskit", specifier = "==1.2.4" },
     { name = "qiskit-aer", specifier = "==0.15.1" },
@@ -1534,7 +1536,7 @@ wheels = [
 [[package]]
 name = "pytket-dqc"
 version = "0.0.1"
-source = { git = "https://github.com/CQCL/pytket-dqc.git#c0ae382172edbcfbf09b05cfe7000b0b543236a9" }
+source = { git = "https://github.com/CQCL/pytket-dqc.git?rev=1ac175ed820ac02366b2ed71b653d5b96fc72ff7#1ac175ed820ac02366b2ed71b653d5b96fc72ff7" }
 dependencies = [
     { name = "celluloid" },
     { name = "decorator" },
@@ -1546,6 +1548,14 @@ dependencies = [
     { name = "pytket" },
     { name = "pytket-pyzx" },
     { name = "pyzx" },
+]
+
+[[package]]
+name = "pytket-dqc-cpp"
+version = "0.0.2"
+source = { git = "https://github.com/ZacharyVernec/pytket-dqc-cpp.git?rev=c2695fe3629adcafbd4920e88bab948fdff9a8f5#c2695fe3629adcafbd4920e88bab948fdff9a8f5" }
+dependencies = [
+    { name = "pytket-dqc" },
 ]
 
 [[package]]

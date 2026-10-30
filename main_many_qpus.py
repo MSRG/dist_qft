@@ -17,15 +17,15 @@ from disqco.parti.genetic.genetic_algorithm_original import \
     Genetic_Partitioning
 from pytket.circuit import Circuit as PytketCircuit
 from pytket.extensions.qiskit import qiskit_to_tk
-from pytket_dqc.allocators import Annealing, HypergraphPartitioning
-from pytket_dqc.allocators import Random as RandomAllocator
-from pytket_dqc.distributors import (Distributor,
-                                     PartitioningHeterogeneousEmbedding)
-from pytket_dqc.networks import NISQNetwork
-from pytket_dqc.refiners import (DetachedGates, EagerHTypeMerge,
-                                 IntertwinedDTypeMerge, NeighbouringDTypeMerge,
-                                 RepeatRefiner, SequenceRefiner, VertexCover)
-from pytket_dqc.utils import DQCPass, ebit_cost
+from pytket_dqc_cpp.allocators import Annealing, HypergraphPartitioning
+from pytket_dqc_cpp.allocators import Random as RandomAllocator
+from pytket_dqc_cpp.distributors import (Distributor,
+                                         PartitioningHeterogeneousEmbedding)
+from pytket_dqc_cpp.networks import NISQNetwork
+from pytket_dqc_cpp.refiners import (DetachedGates, EagerHTypeMerge,
+                                     IntertwinedDTypeMerge, NeighbouringDTypeMerge,
+                                     RepeatRefiner, SequenceRefiner, VertexCover)
+from pytket_dqc_cpp.utils import DQCPass, ebit_cost
 from qiskit import QuantumCircuit as QiskitCircuit
 from qiskit import transpile
 from qiskit.circuit.library import QFT

@@ -15,15 +15,16 @@ dependencies = [
     "jupyter-tikz",
     "ipykernel",
     "pygraphviz>=1.14",
-    "pytket-dqc",
     "pytket-qiskit>=0.60.0",
     "disqco",
     "pytket-dqc",
+    "pytket-dqc-cpp",
 ]
 
 [tool.uv.sources]
-pytket-dqc = { git = "https://github.com/CQCL/pytket-dqc.git" }
-disqco = { git = "https://github.com/ZacharyVernec/DISQCO.git", rev = "b47f3bea8550a4c39c7ce0572594d72add5db579" }
+pytket-dqc = { git = "https://github.com/CQCL/pytket-dqc.git", rev = "1ac175ed820ac02366b2ed71b653d5b96fc72ff7" }
+pytket-dqc-cpp = { git = "https://github.com/ZacharyVernec/pytket-dqc-cpp.git", rev = "c2695fe3629adcafbd4920e88bab948fdff9a8f5" }
+disqco = { git = "https://github.com/ZacharyVernec/DISQCO.git", rev = "ef5730a774c933280a329ff3b31d3b649a076b85" }
 
 [dependency-groups]
 dev = [

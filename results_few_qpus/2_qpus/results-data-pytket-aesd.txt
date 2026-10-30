@@ -2,8 +2,8 @@ qpu_size=4, num_qubits=8, num_partitions=2
 Number of qubits in circuit 8
 Min e-bit count: 5
 Post-extraction e-bit count: 8
-Time taken for PYTKET_AESD: 1.752453088760376 seconds
-Time_fixing taken for PYTKET_AESD: 0.17451167106628418 seconds
+Time taken for PYTKET_AESD: 0.089569091796875 seconds
+Time_fixing taken for PYTKET_AESD: 0.010549545288085938 seconds
 Detached count for PYTKET_AESD: 1 gates
 
 
