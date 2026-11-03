@@ -98,7 +98,7 @@ def test_MLFM_R(circuit, qpu_sizes, num_partitions):
     depth = circuit.depth()
     start = time.time()
     assignment = set_initial_partitions(quantum_network, num_qubits, depth)
-    graph = QuantumCircuitHyperGraph(circuit, group_gates=False, anti_diag=True, map_circuit=True)
+    graph = QuantumCircuitHyperGraph(circuit, group_gates=True, anti_diag=True, map_circuit=True)
     assignment_list_MLFMR, cost_list_MLFMR, _ = MLFM_recursive(graph,
                                             assignment,  
                                             qpu_sizes,

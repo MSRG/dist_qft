@@ -1,41 +1,41 @@
 qpu_size=8, num_qubits=16, num_partitions=2
 Number of qubits in circuit 16
-Min e-bit count: 64
-Post-extraction e-bit count: 64
-Time taken for MLFM_R: 0.3427121639251709 seconds
-Time_fixing taken for MLFM_R: 0.09884834289550781 seconds
+Min e-bit count: 8
+Post-extraction e-bit count: 8
+Time taken for MLFM_R: 0.3624410629272461 seconds
+Time_fixing taken for MLFM_R: 0.01570606231689453 seconds
 Detached count for MLFM_R: 0 gates
 
 qpu_size=8, num_qubits=24, num_partitions=3
 Number of qubits in circuit 24
-Min e-bit count: 192
-Post-extraction e-bit count: 192
-Time taken for MLFM_R: 1.5839672088623047 seconds
-Time_fixing taken for MLFM_R: 0.28377747535705566 seconds
+Min e-bit count: 24
+Post-extraction e-bit count: 24
+Time taken for MLFM_R: 1.8284049034118652 seconds
+Time_fixing taken for MLFM_R: 0.02956223487854004 seconds
 Detached count for MLFM_R: 0 gates
 
 qpu_size=8, num_qubits=32, num_partitions=4
 Number of qubits in circuit 32
-Min e-bit count: 384
-Post-extraction e-bit count: 384
-Time taken for MLFM_R: 5.5398783683776855 seconds
-Time_fixing taken for MLFM_R: 0.7365295886993408 seconds
+Min e-bit count: 48
+Post-extraction e-bit count: 48
+Time taken for MLFM_R: 6.16739296913147 seconds
+Time_fixing taken for MLFM_R: 0.16990160942077637 seconds
 Detached count for MLFM_R: 0 gates
 
 qpu_size=8, num_qubits=40, num_partitions=5
 Number of qubits in circuit 40
-Min e-bit count: 640
-Post-extraction e-bit count: 640
-Time taken for MLFM_R: 18.478471994400024 seconds
-Time_fixing taken for MLFM_R: 1.2651984691619873 seconds
+Min e-bit count: 80
+Post-extraction e-bit count: 80
+Time taken for MLFM_R: 19.446147441864014 seconds
+Time_fixing taken for MLFM_R: 0.0910487174987793 seconds
 Detached count for MLFM_R: 0 gates
 
 qpu_size=8, num_qubits=48, num_partitions=6
 Number of qubits in circuit 48
-Min e-bit count: 960
-Post-extraction e-bit count: 960
-Time taken for MLFM_R: 52.82089591026306 seconds
-Time_fixing taken for MLFM_R: 2.0612199306488037 seconds
+Min e-bit count: 120
+Post-extraction e-bit count: 120
+Time taken for MLFM_R: 51.50878667831421 seconds
+Time_fixing taken for MLFM_R: 0.3696746826171875 seconds
 Detached count for MLFM_R: 0 gates
 
 

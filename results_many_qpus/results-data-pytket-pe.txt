@@ -2,40 +2,40 @@ qpu_size=8, num_qubits=16, num_partitions=2
 Number of qubits in circuit 16
 Min e-bit count: 8
 Post-extraction e-bit count: 51
-Time taken for PYTKET_PE: 0.03331184387207031 seconds
-Time_fixing taken for PYTKET_PE: 1.3900048732757568 seconds
+Time taken for PYTKET_PE: 0.0316312313079834 seconds
+Time_fixing taken for PYTKET_PE: 1.1580801010131836 seconds
 Detached count for PYTKET_PE: 8 gates
 
 qpu_size=8, num_qubits=24, num_partitions=3
 Number of qubits in circuit 24
 Min e-bit count: 19
 Post-extraction e-bit count: 233
-Time taken for PYTKET_PE: 0.0698692798614502 seconds
-Time_fixing taken for PYTKET_PE: 1.6827850341796875 seconds
+Time taken for PYTKET_PE: 0.0578458309173584 seconds
+Time_fixing taken for PYTKET_PE: 1.6622159481048584 seconds
 Detached count for PYTKET_PE: 58 gates
 
 qpu_size=8, num_qubits=32, num_partitions=4
 Number of qubits in circuit 32
 Min e-bit count: 33
 Post-extraction e-bit count: 499
-Time taken for PYTKET_PE: 0.13551998138427734 seconds
-Time_fixing taken for PYTKET_PE: 12.491497278213501 seconds
+Time taken for PYTKET_PE: 0.12186121940612793 seconds
+Time_fixing taken for PYTKET_PE: 11.965965986251831 seconds
 Detached count for PYTKET_PE: 137 gates
 
 qpu_size=8, num_qubits=40, num_partitions=5
 Number of qubits in circuit 40
 Min e-bit count: 61
 Post-extraction e-bit count: 903
-Time taken for PYTKET_PE: 0.25678157806396484 seconds
-Time_fixing taken for PYTKET_PE: 42.64586138725281 seconds
+Time taken for PYTKET_PE: 0.229569673538208 seconds
+Time_fixing taken for PYTKET_PE: 42.98270916938782 seconds
 Detached count for PYTKET_PE: 282 gates
 
 qpu_size=8, num_qubits=48, num_partitions=6
 Number of qubits in circuit 48
 Min e-bit count: 91
 Post-extraction e-bit count: 1232
-Time taken for PYTKET_PE: 0.3933756351470947 seconds
-Time_fixing taken for PYTKET_PE: 140.6431920528412 seconds
+Time taken for PYTKET_PE: 0.35933852195739746 seconds
+Time_fixing taken for PYTKET_PE: 138.53667831420898 seconds
 Detached count for PYTKET_PE: 319 gates
 
 

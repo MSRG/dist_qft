@@ -2,40 +2,40 @@ qpu_size=8, num_qubits=16, num_partitions=2
 Number of qubits in circuit 16
 Min e-bit count: 8
 Post-extraction e-bit count: 50
-Time taken for PYTKET_PHE: 0.03288149833679199 seconds
-Time_fixing taken for PYTKET_PHE: 0.11052632331848145 seconds
+Time taken for PYTKET_PHE: 0.03216910362243652 seconds
+Time_fixing taken for PYTKET_PHE: 0.1098182201385498 seconds
 Detached count for PYTKET_PHE: 5 gates
 
 qpu_size=8, num_qubits=24, num_partitions=3
 Number of qubits in circuit 24
 Min e-bit count: 19
 Post-extraction e-bit count: 241
-Time taken for PYTKET_PHE: 0.0771794319152832 seconds
-Time_fixing taken for PYTKET_PHE: 1.8235762119293213 seconds
+Time taken for PYTKET_PHE: 0.0695490837097168 seconds
+Time_fixing taken for PYTKET_PHE: 1.7870376110076904 seconds
 Detached count for PYTKET_PHE: 62 gates
 
 qpu_size=8, num_qubits=32, num_partitions=4
 Number of qubits in circuit 32
 Min e-bit count: 33
 Post-extraction e-bit count: 501
-Time taken for PYTKET_PHE: 0.16570663452148438 seconds
-Time_fixing taken for PYTKET_PHE: 12.458740234375 seconds
+Time taken for PYTKET_PHE: 0.14650225639343262 seconds
+Time_fixing taken for PYTKET_PHE: 12.234216690063477 seconds
 Detached count for PYTKET_PHE: 137 gates
 
 qpu_size=8, num_qubits=40, num_partitions=5
 Number of qubits in circuit 40
 Min e-bit count: 61
 Post-extraction e-bit count: 913
-Time taken for PYTKET_PHE: 0.45573997497558594 seconds
-Time_fixing taken for PYTKET_PHE: 37.76833701133728 seconds
+Time taken for PYTKET_PHE: 0.41797423362731934 seconds
+Time_fixing taken for PYTKET_PHE: 36.413798332214355 seconds
 Detached count for PYTKET_PHE: 291 gates
 
 qpu_size=8, num_qubits=48, num_partitions=6
 Number of qubits in circuit 48
 Min e-bit count: 89
 Post-extraction e-bit count: 1296
-Time taken for PYTKET_PHE: 0.8466815948486328 seconds
-Time_fixing taken for PYTKET_PHE: 123.31713557243347 seconds
+Time taken for PYTKET_PHE: 0.7741284370422363 seconds
+Time_fixing taken for PYTKET_PHE: 122.93123412132263 seconds
 Detached count for PYTKET_PHE: 359 gates
 
 
