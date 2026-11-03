@@ -308,7 +308,7 @@ def main():
 
             output_string = ""
 
-            for num_qubits in range(8, 8+1, 4):
+            for num_qubits in range(8, 48+1, 8):
 
                 print(f"Testing {num_qubits=}")
 

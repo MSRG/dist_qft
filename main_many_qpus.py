@@ -306,11 +306,11 @@ def main():
     for get_QFT_circuit, test_method, method_name, result_filename in zip(qft_methods, test_methods, method_names, result_filenames):
         print(f"Testing {method_name}")
 
-        qpu_size = 3
+        qpu_size = 8
 
         output_string = ""
 
-        for num_partitions in range(3, 3+1):
+        for num_partitions in range(2, 6+1):
             num_qubits = num_partitions * qpu_size
 
             print(f"Testing {num_partitions=}")

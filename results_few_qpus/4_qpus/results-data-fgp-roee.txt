@@ -2,7 +2,47 @@ qpu_size=2, num_qubits=8, num_partitions=4
 Number of qubits in circuit 8
 Min e-bit count: 46
 Post-extraction e-bit count: 46
-Time taken for FGP-rOEE: 0.004347562789916992 seconds
+Time taken for FGP-rOEE: 0.004614591598510742 seconds
+Time_fixing taken for FGP-rOEE: 0 seconds
+Detached count for FGP-rOEE: 0 gates
+
+qpu_size=4, num_qubits=16, num_partitions=4
+Number of qubits in circuit 16
+Min e-bit count: 104
+Post-extraction e-bit count: 104
+Time taken for FGP-rOEE: 0.026304960250854492 seconds
+Time_fixing taken for FGP-rOEE: 0 seconds
+Detached count for FGP-rOEE: 0 gates
+
+qpu_size=6, num_qubits=24, num_partitions=4
+Number of qubits in circuit 24
+Min e-bit count: 157
+Post-extraction e-bit count: 157
+Time taken for FGP-rOEE: 0.08271670341491699 seconds
+Time_fixing taken for FGP-rOEE: 0 seconds
+Detached count for FGP-rOEE: 0 gates
+
+qpu_size=8, num_qubits=32, num_partitions=4
+Number of qubits in circuit 32
+Min e-bit count: 217
+Post-extraction e-bit count: 217
+Time taken for FGP-rOEE: 0.1910252571105957 seconds
+Time_fixing taken for FGP-rOEE: 0 seconds
+Detached count for FGP-rOEE: 0 gates
+
+qpu_size=10, num_qubits=40, num_partitions=4
+Number of qubits in circuit 40
+Min e-bit count: 267
+Post-extraction e-bit count: 267
+Time taken for FGP-rOEE: 0.36834216117858887 seconds
+Time_fixing taken for FGP-rOEE: 0 seconds
+Detached count for FGP-rOEE: 0 gates
+
+qpu_size=12, num_qubits=48, num_partitions=4
+Number of qubits in circuit 48
+Min e-bit count: 319
+Post-extraction e-bit count: 319
+Time taken for FGP-rOEE: 1.1467673778533936 seconds
 Time_fixing taken for FGP-rOEE: 0 seconds
 Detached count for FGP-rOEE: 0 gates
 

@@ -410,7 +410,7 @@ requires-dist = [
     { name = "pygraphviz", specifier = ">=1.14" },
     { name = "pylatexenc" },
     { name = "pytket-dqc", git = "https://github.com/CQCL/pytket-dqc.git?rev=1ac175ed820ac02366b2ed71b653d5b96fc72ff7" },
-    { name = "pytket-dqc-cpp", git = "https://github.com/ZacharyVernec/pytket-dqc-cpp.git?rev=c2695fe3629adcafbd4920e88bab948fdff9a8f5" },
+    { name = "pytket-dqc-cpp", git = "https://github.com/ZacharyVernec/pytket-dqc-cpp.git?rev=a39289b579667dd6b59e3ee34c277f71b7b517a6" },
     { name = "pytket-qiskit", specifier = ">=0.60.0" },
     { name = "qiskit", specifier = "==1.2.4" },
     { name = "qiskit-aer", specifier = "==0.15.1" },
@@ -1553,7 +1553,7 @@ dependencies = [
 [[package]]
 name = "pytket-dqc-cpp"
 version = "0.0.2"
-source = { git = "https://github.com/ZacharyVernec/pytket-dqc-cpp.git?rev=c2695fe3629adcafbd4920e88bab948fdff9a8f5#c2695fe3629adcafbd4920e88bab948fdff9a8f5" }
+source = { git = "https://github.com/ZacharyVernec/pytket-dqc-cpp.git?rev=a39289b579667dd6b59e3ee34c277f71b7b517a6#a39289b579667dd6b59e3ee34c277f71b7b517a6" }
 dependencies = [
     { name = "pytket-dqc" },
 ]

@@ -2,7 +2,47 @@ qpu_size=4, num_qubits=8, num_partitions=2
 Number of qubits in circuit 8
 Min e-bit count: 13
 Post-extraction e-bit count: 13
-Time taken for GCP-S: 32.51832866668701 seconds
+Time taken for GCP-S: 32.80421829223633 seconds
+Time_fixing taken for GCP-S: 0 seconds
+Detached count for GCP-S: 0 gates
+
+qpu_size=8, num_qubits=16, num_partitions=2
+Number of qubits in circuit 16
+Min e-bit count: 45
+Post-extraction e-bit count: 45
+Time taken for GCP-S: 57.37556171417236 seconds
+Time_fixing taken for GCP-S: 0 seconds
+Detached count for GCP-S: 0 gates
+
+qpu_size=12, num_qubits=24, num_partitions=2
+Number of qubits in circuit 24
+Min e-bit count: 75
+Post-extraction e-bit count: 75
+Time taken for GCP-S: 91.68901467323303 seconds
+Time_fixing taken for GCP-S: 0 seconds
+Detached count for GCP-S: 0 gates
+
+qpu_size=16, num_qubits=32, num_partitions=2
+Number of qubits in circuit 32
+Min e-bit count: 113
+Post-extraction e-bit count: 113
+Time taken for GCP-S: 134.54134011268616 seconds
+Time_fixing taken for GCP-S: 0 seconds
+Detached count for GCP-S: 0 gates
+
+qpu_size=20, num_qubits=40, num_partitions=2
+Number of qubits in circuit 40
+Min e-bit count: 163
+Post-extraction e-bit count: 163
+Time taken for GCP-S: 185.94552731513977 seconds
+Time_fixing taken for GCP-S: 0 seconds
+Detached count for GCP-S: 0 gates
+
+qpu_size=24, num_qubits=48, num_partitions=2
+Number of qubits in circuit 48
+Min e-bit count: 216
+Post-extraction e-bit count: 216
+Time taken for GCP-S: 247.22788834571838 seconds
 Time_fixing taken for GCP-S: 0 seconds
 Detached count for GCP-S: 0 gates
 
