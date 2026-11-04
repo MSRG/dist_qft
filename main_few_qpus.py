@@ -65,11 +65,21 @@ def _test_GCP(circuit, qpu_sizes, num_partitions, gate_packing):
     )
     stop = time.time()
     duration = stop - start
-    duration_fixing = 0
-    # No circuit extraction is performed, so there is no separate
-    # post-extraction cost: the partitioning score is used for both.
     cost = max_over_time[-1]
-    return cost, cost, duration, duration_fixing, 0
+    assignment = population[0][0]
+    num_qubits = circuit.num_qubits
+    graph = QuantumCircuitHyperGraph(circuit, group_gates=gate_packing, anti_diag=True, map_circuit=True)
+    start = time.time()
+    extractor = PartitionedCircuitExtractor(graph=graph,
+                                            partition_assignment=[layer[:num_qubits] for layer in assignment],
+                                            qpu_info=qpu_sizes,
+                                            comm_info=[2]*num_partitions)
+    final_circuit = extractor.extract_partitioned_circuit()
+    stop = time.time()
+    duration_fixing = stop - start
+    partitioned_circuit_opt_EPR = transpile(final_circuit, basis_gates=['cp', 'u', 'EPR'])
+    cost_post = partitioned_circuit_opt_EPR.count_ops().get('EPR', 0)
+    return cost, cost_post, duration, duration_fixing, 0
 
 def test_GCP_S(circuit, qpu_sizes, num_partitions):
     return _test_GCP(circuit, qpu_sizes, num_partitions, gate_packing=False)

@@ -2,40 +2,40 @@ qpu_size=8, num_qubits=16, num_partitions=2
 Number of qubits in circuit 16
 Min e-bit count: 8
 Post-extraction e-bit count: 60
-Time taken for PYTKET_AESD: 0.257857084274292 seconds
-Time_fixing taken for PYTKET_AESD: 0.08925342559814453 seconds
+Time taken for PYTKET_AESD: 0.2527635097503662 seconds
+Time_fixing taken for PYTKET_AESD: 0.08718085289001465 seconds
 Detached count for PYTKET_AESD: 8 gates
 
 qpu_size=8, num_qubits=24, num_partitions=3
 Number of qubits in circuit 24
 Min e-bit count: 34
 Post-extraction e-bit count: 245
-Time taken for PYTKET_AESD: 0.9018981456756592 seconds
-Time_fixing taken for PYTKET_AESD: 1.249077320098877 seconds
+Time taken for PYTKET_AESD: 0.9259612560272217 seconds
+Time_fixing taken for PYTKET_AESD: 1.2430870532989502 seconds
 Detached count for PYTKET_AESD: 52 gates
 
 qpu_size=8, num_qubits=32, num_partitions=4
 Number of qubits in circuit 32
 Min e-bit count: 63
 Post-extraction e-bit count: 496
-Time taken for PYTKET_AESD: 3.137681484222412 seconds
-Time_fixing taken for PYTKET_AESD: 7.35508131980896 seconds
+Time taken for PYTKET_AESD: 2.629790782928467 seconds
+Time_fixing taken for PYTKET_AESD: 7.315262317657471 seconds
 Detached count for PYTKET_AESD: 113 gates
 
 qpu_size=8, num_qubits=40, num_partitions=5
 Number of qubits in circuit 40
 Min e-bit count: 104
 Post-extraction e-bit count: 878
-Time taken for PYTKET_AESD: 6.5958287715911865 seconds
-Time_fixing taken for PYTKET_AESD: 21.95705008506775 seconds
+Time taken for PYTKET_AESD: 6.631086111068726 seconds
+Time_fixing taken for PYTKET_AESD: 21.913219690322876 seconds
 Detached count for PYTKET_AESD: 222 gates
 
 qpu_size=8, num_qubits=48, num_partitions=6
 Number of qubits in circuit 48
 Min e-bit count: 149
 Post-extraction e-bit count: 1448
-Time taken for PYTKET_AESD: 17.45860266685486 seconds
-Time_fixing taken for PYTKET_AESD: 80.28190016746521 seconds
+Time taken for PYTKET_AESD: 17.743616342544556 seconds
+Time_fixing taken for PYTKET_AESD: 80.58816957473755 seconds
 Detached count for PYTKET_AESD: 452 gates
 
 
