@@ -15,6 +15,7 @@ def plot_results():
         "results-data-pytket-phe.txt",
         "results-data-mlfm-r.txt", 
         "results-data-gate-packed.txt",
+        "results-data-gate-detached.txt",
     ]
     method_names = [
         "GCP-S",
@@ -25,6 +26,7 @@ def plot_results():
         "Pytket-PHE",
         "MLFM-R",
         "Packed Gates (Ours)",
+        "Detached Gates (Ours)",
     ]
 
     folderpath = Path(f'./results_many_qpus/')

@@ -135,6 +135,17 @@ def test_GATE_PACKED(circuit, qpu_sizes, num_partitions):
     duration_fixing = 0
     return cost, cost, duration, duration_fixing, 0
 
+def test_DETACHED_GATE(circuit, qpu_sizes, num_partitions):
+    qpu_sizes = sorted(qpu_sizes)
+    cost = 2 * sum(qpu_sizes[:-3])
+    if len(qpu_sizes) > 2:
+        cost += qpu_sizes[-3]
+    if len(qpu_sizes) > 1:
+        cost += qpu_sizes[-2]
+    duration = 0
+    duration_fixing = 0
+    return cost, cost, duration, duration_fixing, 0
+
 def test_PYTKET_PE(circuit, qpu_sizes, num_partitions):
     qpu_indices = list(range(num_partitions))
     qpu_cum_sizes = [0] + list(np.cumsum(qpu_sizes))
@@ -278,6 +289,7 @@ def main():
         "results-data-fgp-roee.txt",
         "results-data-mlfm-r.txt", 
         "results-data-gate-packed.txt",
+        "results-data-gate-detached.txt",
         "results-data-pytket-pe.txt",
         "results-data-pytket-aesd.txt",
         "results-data-pytket-phe.txt",
@@ -288,6 +300,7 @@ def main():
         "FGP-rOEE",
         "MLFM_R",
         "GATE_PACKED",
+        "DETACHED_GATE",
         "PYTKET_PE",
         "PYTKET_AESD",
         "PYTKET_PHE",
@@ -298,6 +311,7 @@ def main():
         test_FGP, 
         test_MLFM_R, 
         test_GATE_PACKED, 
+        test_DETACHED_GATE,
         test_PYTKET_PE, 
         test_PYTKET_AESD,
         test_PYTKET_PHE, 
@@ -307,6 +321,7 @@ def main():
         get_QFT_circuit_qiskit, 
         get_QFT_circuit_qiskit, 
         get_QFT_circuit_qiskit, 
+        lambda n: None, 
         lambda n: None, 
         get_QFT_circuit_pytket, 
         get_QFT_circuit_pytket,
