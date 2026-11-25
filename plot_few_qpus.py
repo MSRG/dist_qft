@@ -14,7 +14,7 @@ def plot_results():
         "results-data-pytket-pe.txt",
         "results-data-pytket-phe.txt",
         "results-data-mlfm-r.txt", 
-        "results-data-zv-thy.txt",
+        "results-data-gate-packed.txt",
     ]
     method_names = [
         "GCP-S",

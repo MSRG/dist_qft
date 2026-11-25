@@ -128,7 +128,7 @@ def test_MLFM_R(circuit, qpu_sizes, num_partitions):
     # print(f'Number of communication qubits needed per qpu: {(final_circuit.num_qubits - sum(qpu_sizes))/num_partitions}')
     return cost, cost_post, duration, duration_fixing, 0
 
-def test_ZV_THY(circuit, qpu_sizes, num_partitions):
+def test_GATE_PACKED(circuit, qpu_sizes, num_partitions):
     qpu_sizes = sorted(qpu_sizes)
     cost = sum(k*qpu_size for k,qpu_size in enumerate(qpu_sizes))
     duration = 0
@@ -274,7 +274,7 @@ def main():
         "results-data-gcp-e.txt",
         "results-data-fgp-roee.txt",
         "results-data-mlfm-r.txt", 
-        "results-data-zv-thy.txt",
+        "results-data-gate-packed.txt",
         "results-data-pytket-pe.txt",
         "results-data-pytket-aesd.txt",
         "results-data-pytket-phe.txt",
@@ -284,7 +284,7 @@ def main():
         "GCP-E",
         "FGP-rOEE",
         "MLFM_R",
-        "ZV_THY",
+        "GATE_PACKED",
         "PYTKET_PE",
         "PYTKET_AESD",
         "PYTKET_PHE",
@@ -294,7 +294,7 @@ def main():
         test_GCP_E, 
         test_FGP, 
         test_MLFM_R, 
-        test_ZV_THY, 
+        test_GATE_PACKED, 
         test_PYTKET_PE, 
         test_PYTKET_AESD,
         test_PYTKET_PHE, 
