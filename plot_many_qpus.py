@@ -76,7 +76,7 @@ def plot_results():
 
     # Plotting
     width = 1 / (len(method_names)+1)  # the width of the bars
-    figsize=(width*len(partition_counts)*20, 5)
+    figsize=(width*len(partition_counts)*30, 5)
 
     # Plot e-bit count vs num_qubits, stacked like the times: the bottom
     # segment is the pre-extraction cost and the upper segment is the
@@ -89,9 +89,9 @@ def plot_results():
         e_bit_count_added = [max(0, post - pre) for pre, post in zip(e_bit_count, e_bit_counts_post[method])]
         rects = plt.bar(x + offset, e_bit_count, width, label=method, color=color)
         lower_labels = [pre if added >= 2 else "" for pre, added in zip(e_bit_count, e_bit_count_added)]
-        plt.bar_label(rects, labels=lower_labels, padding=3)
+        plt.bar_label(rects, labels=lower_labels, padding=3, fontsize=8)
         rects = plt.bar(x + offset, e_bit_count_added, width, bottom=e_bit_count, color=color, alpha=0.45)
-        plt.bar_label(rects, padding=3)
+        plt.bar_label(rects, padding=3, fontsize=8)
     plt.xlabel("Number of QPUs")
     plt.ylabel("Min E-bit Count")
     plt.title(f"E-bit Count (distribution + extraction overhead) vs. Number of {qpu_size}-qubit QPUs")
@@ -116,9 +116,9 @@ def plot_results():
         # lower label when the two values are at least 2 apart.
         lower_labels = [formatter(t) if tf >= 2 else "" for t, tf in zip(time, times_fixing[method])]
         rects = plt.bar(x + offset, time, width, label=method, color=color)
-        plt.bar_label(rects, labels=lower_labels, padding=3)
+        plt.bar_label(rects, labels=lower_labels, padding=3, fontsize=8)
         rects = plt.bar(x + offset, times_fixing[method], width, bottom=time, color=color, alpha=0.45)
-        plt.bar_label(rects, fmt=formatter, padding=3)
+        plt.bar_label(rects, fmt=formatter, padding=3, fontsize=8)
     plt.xlabel("Number of QPUs")
     plt.ylabel("Time (seconds)")
     plt.title(f"Time (partitioning + to_circuit) vs. Number of {qpu_size}-qubit QPUs")
