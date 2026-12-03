@@ -1,0 +1,271 @@
+qpu_size=4, num_qubits=8, num_partitions=2, seed=56426435
+Number of qubits in circuit 8
+Min e-bit count: 20
+Post-extraction e-bit count: 20
+Time taken for FGP-rOEE: 0.004236 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 1, 0, 1, 0]
+
+qpu_size=4, num_qubits=8, num_partitions=2, seed=123456
+Number of qubits in circuit 8
+Min e-bit count: 20
+Post-extraction e-bit count: 20
+Time taken for FGP-rOEE: 0.004187 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 1, 0, 1, 0]
+
+qpu_size=4, num_qubits=8, num_partitions=2, seed=987654
+Number of qubits in circuit 8
+Min e-bit count: 20
+Post-extraction e-bit count: 20
+Time taken for FGP-rOEE: 0.004184 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 1, 0, 1, 0]
+
+qpu_size=4, num_qubits=8, num_partitions=2, seed=246810
+Number of qubits in circuit 8
+Min e-bit count: 20
+Post-extraction e-bit count: 20
+Time taken for FGP-rOEE: 0.004151 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 1, 0, 1, 0]
+
+qpu_size=4, num_qubits=8, num_partitions=2, seed=135791
+Number of qubits in circuit 8
+Min e-bit count: 20
+Post-extraction e-bit count: 20
+Time taken for FGP-rOEE: 0.004141 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 1, 0, 1, 0]
+
+qpu_size=8, num_qubits=16, num_partitions=2, seed=56426435
+Number of qubits in circuit 16
+Min e-bit count: 40
+Post-extraction e-bit count: 40
+Time taken for FGP-rOEE: 0.019242 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=8, num_qubits=16, num_partitions=2, seed=123456
+Number of qubits in circuit 16
+Min e-bit count: 40
+Post-extraction e-bit count: 40
+Time taken for FGP-rOEE: 0.019418 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=8, num_qubits=16, num_partitions=2, seed=987654
+Number of qubits in circuit 16
+Min e-bit count: 40
+Post-extraction e-bit count: 40
+Time taken for FGP-rOEE: 0.019192 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=8, num_qubits=16, num_partitions=2, seed=246810
+Number of qubits in circuit 16
+Min e-bit count: 40
+Post-extraction e-bit count: 40
+Time taken for FGP-rOEE: 0.03357 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=8, num_qubits=16, num_partitions=2, seed=135791
+Number of qubits in circuit 16
+Min e-bit count: 40
+Post-extraction e-bit count: 40
+Time taken for FGP-rOEE: 0.026465 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=12, num_qubits=24, num_partitions=2, seed=56426435
+Number of qubits in circuit 24
+Min e-bit count: 60
+Post-extraction e-bit count: 60
+Time taken for FGP-rOEE: 0.054286 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=12, num_qubits=24, num_partitions=2, seed=123456
+Number of qubits in circuit 24
+Min e-bit count: 60
+Post-extraction e-bit count: 60
+Time taken for FGP-rOEE: 0.092881 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=12, num_qubits=24, num_partitions=2, seed=987654
+Number of qubits in circuit 24
+Min e-bit count: 60
+Post-extraction e-bit count: 60
+Time taken for FGP-rOEE: 0.13973 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=12, num_qubits=24, num_partitions=2, seed=246810
+Number of qubits in circuit 24
+Min e-bit count: 60
+Post-extraction e-bit count: 60
+Time taken for FGP-rOEE: 0.099332 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=12, num_qubits=24, num_partitions=2, seed=135791
+Number of qubits in circuit 24
+Min e-bit count: 60
+Post-extraction e-bit count: 60
+Time taken for FGP-rOEE: 0.079567 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=16, num_qubits=32, num_partitions=2, seed=56426435
+Number of qubits in circuit 32
+Min e-bit count: 80
+Post-extraction e-bit count: 80
+Time taken for FGP-rOEE: 0.114524 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=16, num_qubits=32, num_partitions=2, seed=123456
+Number of qubits in circuit 32
+Min e-bit count: 80
+Post-extraction e-bit count: 80
+Time taken for FGP-rOEE: 0.371207 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=16, num_qubits=32, num_partitions=2, seed=987654
+Number of qubits in circuit 32
+Min e-bit count: 80
+Post-extraction e-bit count: 80
+Time taken for FGP-rOEE: 0.195674 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=16, num_qubits=32, num_partitions=2, seed=246810
+Number of qubits in circuit 32
+Min e-bit count: 80
+Post-extraction e-bit count: 80
+Time taken for FGP-rOEE: 0.23783 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=16, num_qubits=32, num_partitions=2, seed=135791
+Number of qubits in circuit 32
+Min e-bit count: 80
+Post-extraction e-bit count: 80
+Time taken for FGP-rOEE: 0.161952 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=20, num_qubits=40, num_partitions=2, seed=56426435
+Number of qubits in circuit 40
+Min e-bit count: 100
+Post-extraction e-bit count: 100
+Time taken for FGP-rOEE: 0.215249 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=20, num_qubits=40, num_partitions=2, seed=123456
+Number of qubits in circuit 40
+Min e-bit count: 100
+Post-extraction e-bit count: 100
+Time taken for FGP-rOEE: 0.513949 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=20, num_qubits=40, num_partitions=2, seed=987654
+Number of qubits in circuit 40
+Min e-bit count: 100
+Post-extraction e-bit count: 100
+Time taken for FGP-rOEE: 0.255251 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=20, num_qubits=40, num_partitions=2, seed=246810
+Number of qubits in circuit 40
+Min e-bit count: 100
+Post-extraction e-bit count: 100
+Time taken for FGP-rOEE: 0.345321 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=20, num_qubits=40, num_partitions=2, seed=135791
+Number of qubits in circuit 40
+Min e-bit count: 100
+Post-extraction e-bit count: 100
+Time taken for FGP-rOEE: 0.463306 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=24, num_qubits=48, num_partitions=2, seed=56426435
+Number of qubits in circuit 48
+Min e-bit count: 120
+Post-extraction e-bit count: 120
+Time taken for FGP-rOEE: 0.35917 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=24, num_qubits=48, num_partitions=2, seed=123456
+Number of qubits in circuit 48
+Min e-bit count: 120
+Post-extraction e-bit count: 120
+Time taken for FGP-rOEE: 0.669842 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=24, num_qubits=48, num_partitions=2, seed=987654
+Number of qubits in circuit 48
+Min e-bit count: 120
+Post-extraction e-bit count: 120
+Time taken for FGP-rOEE: 0.83305 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=24, num_qubits=48, num_partitions=2, seed=246810
+Number of qubits in circuit 48
+Min e-bit count: 120
+Post-extraction e-bit count: 120
+Time taken for FGP-rOEE: 0.910054 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+qpu_size=24, num_qubits=48, num_partitions=2, seed=135791
+Number of qubits in circuit 48
+Min e-bit count: 120
+Post-extraction e-bit count: 120
+Time taken for FGP-rOEE: 0.490502 seconds
+Time_fixing taken for FGP-rOEE: 0.0 seconds
+Detached count for FGP-rOEE: 0 gates
+Final layout: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+
+

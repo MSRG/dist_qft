@@ -1,41 +1,226 @@
-qpu_size=8, num_qubits=16, num_partitions=2
+qpu_size=8, num_qubits=16, num_partitions=2, seed=56426435
 Number of qubits in circuit 16
 Min e-bit count: 8
 Post-extraction e-bit count: 8
-Time taken for MLFM_R: 0.34827518463134766 seconds
-Time_fixing taken for MLFM_R: 0.012218952178955078 seconds
+Time taken for MLFM_R: 0.347422 seconds
+Time_fixing taken for MLFM_R: 0.013168 seconds
 Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]
 
-qpu_size=8, num_qubits=24, num_partitions=3
+qpu_size=8, num_qubits=16, num_partitions=2, seed=123456
+Number of qubits in circuit 16
+Min e-bit count: 8
+Post-extraction e-bit count: 8
+Time taken for MLFM_R: 0.442881 seconds
+Time_fixing taken for MLFM_R: 0.012975 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]
+
+qpu_size=8, num_qubits=16, num_partitions=2, seed=987654
+Number of qubits in circuit 16
+Min e-bit count: 8
+Post-extraction e-bit count: 8
+Time taken for MLFM_R: 0.465849 seconds
+Time_fixing taken for MLFM_R: 0.013468 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]
+
+qpu_size=8, num_qubits=16, num_partitions=2, seed=246810
+Number of qubits in circuit 16
+Min e-bit count: 8
+Post-extraction e-bit count: 8
+Time taken for MLFM_R: 0.463222 seconds
+Time_fixing taken for MLFM_R: 0.013315 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]
+
+qpu_size=8, num_qubits=16, num_partitions=2, seed=135791
+Number of qubits in circuit 16
+Min e-bit count: 8
+Post-extraction e-bit count: 8
+Time taken for MLFM_R: 0.4598 seconds
+Time_fixing taken for MLFM_R: 0.013164 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]
+
+qpu_size=8, num_qubits=24, num_partitions=3, seed=56426435
 Number of qubits in circuit 24
 Min e-bit count: 24
 Post-extraction e-bit count: 24
-Time taken for MLFM_R: 2.022517442703247 seconds
-Time_fixing taken for MLFM_R: 0.03123760223388672 seconds
+Time taken for MLFM_R: 1.818059 seconds
+Time_fixing taken for MLFM_R: 0.03089 seconds
 Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2]
 
-qpu_size=8, num_qubits=32, num_partitions=4
+qpu_size=8, num_qubits=24, num_partitions=3, seed=123456
+Number of qubits in circuit 24
+Min e-bit count: 24
+Post-extraction e-bit count: 24
+Time taken for MLFM_R: 1.774038 seconds
+Time_fixing taken for MLFM_R: 0.030779 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2]
+
+qpu_size=8, num_qubits=24, num_partitions=3, seed=987654
+Number of qubits in circuit 24
+Min e-bit count: 24
+Post-extraction e-bit count: 24
+Time taken for MLFM_R: 1.986171 seconds
+Time_fixing taken for MLFM_R: 0.032094 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2]
+
+qpu_size=8, num_qubits=24, num_partitions=3, seed=246810
+Number of qubits in circuit 24
+Min e-bit count: 24
+Post-extraction e-bit count: 24
+Time taken for MLFM_R: 2.13616 seconds
+Time_fixing taken for MLFM_R: 0.031442 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2]
+
+qpu_size=8, num_qubits=24, num_partitions=3, seed=135791
+Number of qubits in circuit 24
+Min e-bit count: 24
+Post-extraction e-bit count: 24
+Time taken for MLFM_R: 2.220784 seconds
+Time_fixing taken for MLFM_R: 0.031302 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2]
+
+qpu_size=8, num_qubits=32, num_partitions=4, seed=56426435
 Number of qubits in circuit 32
 Min e-bit count: 48
 Post-extraction e-bit count: 48
-Time taken for MLFM_R: 6.402750015258789 seconds
-Time_fixing taken for MLFM_R: 0.0576169490814209 seconds
+Time taken for MLFM_R: 6.782574 seconds
+Time_fixing taken for MLFM_R: 0.058344 seconds
 Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3]
 
-qpu_size=8, num_qubits=40, num_partitions=5
+qpu_size=8, num_qubits=32, num_partitions=4, seed=123456
+Number of qubits in circuit 32
+Min e-bit count: 48
+Post-extraction e-bit count: 48
+Time taken for MLFM_R: 6.908564 seconds
+Time_fixing taken for MLFM_R: 0.057273 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3]
+
+qpu_size=8, num_qubits=32, num_partitions=4, seed=987654
+Number of qubits in circuit 32
+Min e-bit count: 48
+Post-extraction e-bit count: 48
+Time taken for MLFM_R: 7.014375 seconds
+Time_fixing taken for MLFM_R: 0.057985 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3]
+
+qpu_size=8, num_qubits=32, num_partitions=4, seed=246810
+Number of qubits in circuit 32
+Min e-bit count: 48
+Post-extraction e-bit count: 48
+Time taken for MLFM_R: 6.926036 seconds
+Time_fixing taken for MLFM_R: 0.064747 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3]
+
+qpu_size=8, num_qubits=32, num_partitions=4, seed=135791
+Number of qubits in circuit 32
+Min e-bit count: 48
+Post-extraction e-bit count: 48
+Time taken for MLFM_R: 7.181345 seconds
+Time_fixing taken for MLFM_R: 0.059646 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3]
+
+qpu_size=8, num_qubits=40, num_partitions=5, seed=56426435
 Number of qubits in circuit 40
 Min e-bit count: 80
 Post-extraction e-bit count: 80
-Time taken for MLFM_R: 19.63223385810852 seconds
-Time_fixing taken for MLFM_R: 0.09424185752868652 seconds
+Time taken for MLFM_R: 20.192765 seconds
+Time_fixing taken for MLFM_R: 0.09169 seconds
 Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4]
 
-qpu_size=8, num_qubits=48, num_partitions=6
+qpu_size=8, num_qubits=40, num_partitions=5, seed=123456
+Number of qubits in circuit 40
+Min e-bit count: 80
+Post-extraction e-bit count: 80
+Time taken for MLFM_R: 20.024791 seconds
+Time_fixing taken for MLFM_R: 0.09039 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4]
+
+qpu_size=8, num_qubits=40, num_partitions=5, seed=987654
+Number of qubits in circuit 40
+Min e-bit count: 80
+Post-extraction e-bit count: 80
+Time taken for MLFM_R: 20.441579 seconds
+Time_fixing taken for MLFM_R: 0.142584 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4]
+
+qpu_size=8, num_qubits=40, num_partitions=5, seed=246810
+Number of qubits in circuit 40
+Min e-bit count: 80
+Post-extraction e-bit count: 80
+Time taken for MLFM_R: 20.779686 seconds
+Time_fixing taken for MLFM_R: 0.092117 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4]
+
+qpu_size=8, num_qubits=40, num_partitions=5, seed=135791
+Number of qubits in circuit 40
+Min e-bit count: 80
+Post-extraction e-bit count: 80
+Time taken for MLFM_R: 20.362117 seconds
+Time_fixing taken for MLFM_R: 0.146374 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4]
+
+qpu_size=8, num_qubits=48, num_partitions=6, seed=56426435
 Number of qubits in circuit 48
 Min e-bit count: 120
 Post-extraction e-bit count: 120
-Time taken for MLFM_R: 51.56338047981262 seconds
-Time_fixing taken for MLFM_R: 0.1370539665222168 seconds
+Time taken for MLFM_R: 52.293163 seconds
+Time_fixing taken for MLFM_R: 0.315989 seconds
 Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5]
+
+qpu_size=8, num_qubits=48, num_partitions=6, seed=123456
+Number of qubits in circuit 48
+Min e-bit count: 120
+Post-extraction e-bit count: 120
+Time taken for MLFM_R: 52.929171 seconds
+Time_fixing taken for MLFM_R: 0.324418 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5]
+
+qpu_size=8, num_qubits=48, num_partitions=6, seed=987654
+Number of qubits in circuit 48
+Min e-bit count: 120
+Post-extraction e-bit count: 120
+Time taken for MLFM_R: 53.525487 seconds
+Time_fixing taken for MLFM_R: 0.33815 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5]
+
+qpu_size=8, num_qubits=48, num_partitions=6, seed=246810
+Number of qubits in circuit 48
+Min e-bit count: 120
+Post-extraction e-bit count: 120
+Time taken for MLFM_R: 53.460232 seconds
+Time_fixing taken for MLFM_R: 0.339584 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5]
+
+qpu_size=8, num_qubits=48, num_partitions=6, seed=135791
+Number of qubits in circuit 48
+Min e-bit count: 120
+Post-extraction e-bit count: 120
+Time taken for MLFM_R: 53.756783 seconds
+Time_fixing taken for MLFM_R: 0.336121 seconds
+Detached count for MLFM_R: 0 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5]
 
 

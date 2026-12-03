@@ -1,49 +1,271 @@
-qpu_size=2, num_qubits=8, num_partitions=4
+qpu_size=2, num_qubits=8, num_partitions=4, seed=56426435
+Number of qubits in circuit 8
+Min e-bit count: 13
+Post-extraction e-bit count: 13
+Time taken for GCP-E: 25.326421 seconds
+Time_fixing taken for GCP-E: 0.016456 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [2, 0, 2, 0, 3, 3, 1, 1]
+
+qpu_size=2, num_qubits=8, num_partitions=4, seed=123456
 Number of qubits in circuit 8
 Min e-bit count: 12
 Post-extraction e-bit count: 12
-Time taken for GCP-E: 26.008126497268677 seconds
-Time_fixing taken for GCP-E: 0.01405644416809082 seconds
+Time taken for GCP-E: 25.831352 seconds
+Time_fixing taken for GCP-E: 0.014146 seconds
 Detached count for GCP-E: 0 gates
+Final layout: [1, 1, 0, 0, 3, 3, 2, 2]
 
-qpu_size=4, num_qubits=16, num_partitions=4
+qpu_size=2, num_qubits=8, num_partitions=4, seed=987654
+Number of qubits in circuit 8
+Min e-bit count: 12
+Post-extraction e-bit count: 12
+Time taken for GCP-E: 24.956458 seconds
+Time_fixing taken for GCP-E: 0.014627 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [1, 1, 3, 3, 0, 0, 2, 2]
+
+qpu_size=2, num_qubits=8, num_partitions=4, seed=246810
+Number of qubits in circuit 8
+Min e-bit count: 13
+Post-extraction e-bit count: 13
+Time taken for GCP-E: 25.934718 seconds
+Time_fixing taken for GCP-E: 0.014771 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [3, 3, 0, 2, 0, 2, 1, 1]
+
+qpu_size=2, num_qubits=8, num_partitions=4, seed=135791
+Number of qubits in circuit 8
+Min e-bit count: 12
+Post-extraction e-bit count: 12
+Time taken for GCP-E: 26.828161 seconds
+Time_fixing taken for GCP-E: 0.014607 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [3, 3, 2, 2, 1, 1, 0, 0]
+
+qpu_size=4, num_qubits=16, num_partitions=4, seed=56426435
 Number of qubits in circuit 16
-Min e-bit count: 28
-Post-extraction e-bit count: 28
-Time taken for GCP-E: 33.13354015350342 seconds
-Time_fixing taken for GCP-E: 0.0314028263092041 seconds
+Min e-bit count: 30
+Post-extraction e-bit count: 30
+Time taken for GCP-E: 32.884115 seconds
+Time_fixing taken for GCP-E: 0.034323 seconds
 Detached count for GCP-E: 0 gates
+Final layout: [2, 2, 2, 0, 0, 3, 3, 0, 3, 2, 1, 3, 0, 1, 1, 1]
 
-qpu_size=6, num_qubits=24, num_partitions=4
+qpu_size=4, num_qubits=16, num_partitions=4, seed=123456
+Number of qubits in circuit 16
+Min e-bit count: 32
+Post-extraction e-bit count: 32
+Time taken for GCP-E: 32.237362 seconds
+Time_fixing taken for GCP-E: 0.057312 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [3, 2, 2, 3, 2, 0, 3, 0, 0, 2, 1, 0, 1, 1, 3, 1]
+
+qpu_size=4, num_qubits=16, num_partitions=4, seed=987654
+Number of qubits in circuit 16
+Min e-bit count: 30
+Post-extraction e-bit count: 30
+Time taken for GCP-E: 32.539756 seconds
+Time_fixing taken for GCP-E: 0.033006 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [3, 3, 3, 0, 3, 0, 0, 2, 1, 1, 0, 2, 1, 1, 2, 2]
+
+qpu_size=4, num_qubits=16, num_partitions=4, seed=246810
+Number of qubits in circuit 16
+Min e-bit count: 29
+Post-extraction e-bit count: 29
+Time taken for GCP-E: 32.648217 seconds
+Time_fixing taken for GCP-E: 0.037263 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [2, 2, 0, 0, 2, 0, 2, 1, 1, 3, 1, 3, 1, 0, 3, 3]
+
+qpu_size=4, num_qubits=16, num_partitions=4, seed=135791
+Number of qubits in circuit 16
+Min e-bit count: 30
+Post-extraction e-bit count: 30
+Time taken for GCP-E: 33.808387 seconds
+Time_fixing taken for GCP-E: 0.032646 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [3, 0, 0, 3, 3, 0, 0, 3, 2, 1, 1, 1, 2, 2, 2, 1]
+
+qpu_size=6, num_qubits=24, num_partitions=4, seed=56426435
 Number of qubits in circuit 24
 Min e-bit count: 49
 Post-extraction e-bit count: 49
-Time taken for GCP-E: 41.51382040977478 seconds
-Time_fixing taken for GCP-E: 0.05835318565368652 seconds
+Time taken for GCP-E: 41.133067 seconds
+Time_fixing taken for GCP-E: 0.074619 seconds
 Detached count for GCP-E: 0 gates
+Final layout: [3, 1, 1, 1, 3, 1, 3, 0, 0, 0, 3, 0, 2, 0, 1, 2, 0, 2, 2, 2, 3, 3, 1, 2]
 
-qpu_size=8, num_qubits=32, num_partitions=4
+qpu_size=6, num_qubits=24, num_partitions=4, seed=123456
+Number of qubits in circuit 24
+Min e-bit count: 50
+Post-extraction e-bit count: 50
+Time taken for GCP-E: 41.058086 seconds
+Time_fixing taken for GCP-E: 0.065965 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [1, 1, 1, 2, 2, 3, 2, 3, 2, 1, 3, 3, 2, 0, 0, 0, 0, 3, 2, 1, 0, 0, 3, 1]
+
+qpu_size=6, num_qubits=24, num_partitions=4, seed=987654
+Number of qubits in circuit 24
+Min e-bit count: 53
+Post-extraction e-bit count: 53
+Time taken for GCP-E: 41.938465 seconds
+Time_fixing taken for GCP-E: 0.059651 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [0, 0, 0, 3, 0, 2, 2, 3, 2, 2, 3, 1, 1, 2, 3, 1, 1, 1, 3, 3, 0, 0, 1, 2]
+
+qpu_size=6, num_qubits=24, num_partitions=4, seed=246810
+Number of qubits in circuit 24
+Min e-bit count: 49
+Post-extraction e-bit count: 49
+Time taken for GCP-E: 41.055239 seconds
+Time_fixing taken for GCP-E: 0.057863 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [3, 3, 3, 0, 0, 0, 3, 1, 3, 1, 0, 2, 1, 2, 1, 2, 0, 2, 1, 3, 1, 2, 2, 0]
+
+qpu_size=6, num_qubits=24, num_partitions=4, seed=135791
+Number of qubits in circuit 24
+Min e-bit count: 48
+Post-extraction e-bit count: 48
+Time taken for GCP-E: 43.734079 seconds
+Time_fixing taken for GCP-E: 0.107009 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [3, 3, 3, 1, 3, 1, 3, 3, 2, 1, 2, 2, 0, 1, 0, 2, 0, 1, 1, 0, 0, 2, 2, 0]
+
+qpu_size=8, num_qubits=32, num_partitions=4, seed=56426435
 Number of qubits in circuit 32
-Min e-bit count: 68
-Post-extraction e-bit count: 68
-Time taken for GCP-E: 51.26485276222229 seconds
-Time_fixing taken for GCP-E: 0.0880136489868164 seconds
+Min e-bit count: 73
+Post-extraction e-bit count: 73
+Time taken for GCP-E: 49.562938 seconds
+Time_fixing taken for GCP-E: 0.078302 seconds
 Detached count for GCP-E: 0 gates
+Final layout: [0, 0, 3, 3, 3, 0, 1, 1, 0, 3, 0, 3, 1, 1, 0, 2, 2, 1, 3, 0, 0, 3, 2, 2, 1, 1, 2, 1, 2, 3, 2, 2]
 
-qpu_size=10, num_qubits=40, num_partitions=4
+qpu_size=8, num_qubits=32, num_partitions=4, seed=123456
+Number of qubits in circuit 32
+Min e-bit count: 70
+Post-extraction e-bit count: 70
+Time taken for GCP-E: 49.785741 seconds
+Time_fixing taken for GCP-E: 0.081834 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [3, 3, 0, 3, 1, 1, 1, 0, 1, 3, 0, 0, 1, 3, 1, 0, 2, 2, 1, 0, 0, 2, 2, 0, 3, 1, 2, 2, 3, 2, 3, 2]
+
+qpu_size=8, num_qubits=32, num_partitions=4, seed=987654
+Number of qubits in circuit 32
+Min e-bit count: 73
+Post-extraction e-bit count: 73
+Time taken for GCP-E: 49.232307 seconds
+Time_fixing taken for GCP-E: 0.080702 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [1, 3, 1, 3, 0, 1, 3, 3, 1, 1, 0, 1, 3, 3, 3, 0, 0, 0, 2, 2, 2, 1, 1, 0, 2, 2, 2, 3, 0, 2, 0, 2]
+
+qpu_size=8, num_qubits=32, num_partitions=4, seed=246810
+Number of qubits in circuit 32
+Min e-bit count: 77
+Post-extraction e-bit count: 77
+Time taken for GCP-E: 48.758588 seconds
+Time_fixing taken for GCP-E: 0.081422 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [2, 2, 2, 2, 1, 2, 0, 0, 0, 3, 0, 3, 3, 1, 1, 1, 3, 3, 0, 3, 2, 0, 2, 0, 3, 3, 1, 0, 1, 1, 1, 2]
+
+qpu_size=8, num_qubits=32, num_partitions=4, seed=135791
+Number of qubits in circuit 32
+Min e-bit count: 72
+Post-extraction e-bit count: 72
+Time taken for GCP-E: 49.235397 seconds
+Time_fixing taken for GCP-E: 0.077249 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [2, 2, 2, 0, 0, 2, 2, 3, 3, 2, 3, 0, 0, 3, 1, 1, 3, 1, 0, 1, 1, 3, 1, 2, 2, 0, 3, 0, 0, 1, 1, 3]
+
+qpu_size=10, num_qubits=40, num_partitions=4, seed=56426435
 Number of qubits in circuit 40
-Min e-bit count: 85
-Post-extraction e-bit count: 85
-Time taken for GCP-E: 59.62273049354553 seconds
-Time_fixing taken for GCP-E: 0.11736440658569336 seconds
+Min e-bit count: 99
+Post-extraction e-bit count: 99
+Time taken for GCP-E: 59.547512 seconds
+Time_fixing taken for GCP-E: 0.356826 seconds
 Detached count for GCP-E: 0 gates
+Final layout: [1, 0, 0, 1, 1, 3, 3, 1, 3, 0, 0, 1, 3, 3, 3, 2, 2, 1, 3, 0, 2, 2, 3, 2, 3, 1, 0, 2, 0, 0, 2, 2, 1, 0, 2, 0, 1, 2, 1, 3]
 
-qpu_size=12, num_qubits=48, num_partitions=4
-Number of qubits in circuit 48
-Min e-bit count: 118
-Post-extraction e-bit count: 118
-Time taken for GCP-E: 70.01990294456482 seconds
-Time_fixing taken for GCP-E: 0.1541590690612793 seconds
+qpu_size=10, num_qubits=40, num_partitions=4, seed=123456
+Number of qubits in circuit 40
+Min e-bit count: 87
+Post-extraction e-bit count: 87
+Time taken for GCP-E: 62.353153 seconds
+Time_fixing taken for GCP-E: 0.306159 seconds
 Detached count for GCP-E: 0 gates
+Final layout: [1, 1, 0, 0, 0, 3, 1, 1, 0, 1, 1, 0, 3, 0, 3, 3, 1, 0, 3, 3, 2, 3, 1, 2, 0, 2, 2, 2, 3, 0, 3, 3, 1, 0, 1, 2, 2, 2, 2, 2]
+
+qpu_size=10, num_qubits=40, num_partitions=4, seed=987654
+Number of qubits in circuit 40
+Min e-bit count: 90
+Post-extraction e-bit count: 90
+Time taken for GCP-E: 58.830689 seconds
+Time_fixing taken for GCP-E: 0.399129 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [0, 0, 2, 0, 3, 0, 2, 2, 2, 2, 3, 3, 0, 2, 3, 3, 2, 1, 0, 0, 1, 1, 1, 1, 0, 2, 2, 0, 1, 2, 1, 3, 1, 3, 1, 3, 3, 0, 1, 3]
+
+qpu_size=10, num_qubits=40, num_partitions=4, seed=246810
+Number of qubits in circuit 40
+Min e-bit count: 95
+Post-extraction e-bit count: 95
+Time taken for GCP-E: 59.731356 seconds
+Time_fixing taken for GCP-E: 0.394241 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [1, 3, 1, 1, 1, 1, 0, 3, 3, 3, 0, 1, 0, 1, 3, 2, 0, 0, 2, 2, 1, 3, 3, 3, 0, 2, 1, 2, 3, 2, 0, 2, 3, 0, 0, 1, 2, 0, 2, 2]
+
+qpu_size=10, num_qubits=40, num_partitions=4, seed=135791
+Number of qubits in circuit 40
+Min e-bit count: 95
+Post-extraction e-bit count: 95
+Time taken for GCP-E: 59.203845 seconds
+Time_fixing taken for GCP-E: 0.243282 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [1, 2, 1, 2, 1, 0, 0, 0, 2, 2, 0, 2, 1, 1, 1, 2, 2, 2, 1, 3, 3, 3, 0, 0, 0, 3, 3, 2, 2, 1, 1, 1, 3, 0, 0, 3, 3, 0, 3, 3]
+
+qpu_size=12, num_qubits=48, num_partitions=4, seed=56426435
+Number of qubits in circuit 48
+Min e-bit count: 115
+Post-extraction e-bit count: 115
+Time taken for GCP-E: 69.629285 seconds
+Time_fixing taken for GCP-E: 0.139073 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [1, 3, 1, 3, 1, 1, 3, 3, 2, 1, 2, 3, 0, 2, 2, 3, 1, 3, 0, 2, 3, 2, 1, 0, 0, 2, 0, 1, 3, 0, 3, 3, 0, 2, 2, 1, 2, 0, 3, 0, 0, 1, 0, 2, 0, 1, 1, 2]
+
+qpu_size=12, num_qubits=48, num_partitions=4, seed=123456
+Number of qubits in circuit 48
+Min e-bit count: 114
+Post-extraction e-bit count: 114
+Time taken for GCP-E: 68.873806 seconds
+Time_fixing taken for GCP-E: 0.132782 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [3, 3, 2, 2, 2, 2, 3, 2, 0, 0, 0, 0, 2, 2, 2, 3, 3, 2, 3, 3, 1, 2, 1, 1, 1, 1, 1, 0, 3, 0, 0, 1, 1, 3, 3, 3, 1, 0, 0, 0, 2, 0, 0, 3, 1, 2, 1, 1]
+
+qpu_size=12, num_qubits=48, num_partitions=4, seed=987654
+Number of qubits in circuit 48
+Min e-bit count: 114
+Post-extraction e-bit count: 114
+Time taken for GCP-E: 69.476269 seconds
+Time_fixing taken for GCP-E: 0.137206 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [1, 3, 1, 1, 0, 3, 0, 0, 0, 1, 1, 0, 3, 3, 3, 3, 0, 1, 2, 2, 0, 2, 2, 0, 2, 0, 0, 2, 1, 3, 3, 1, 3, 0, 1, 3, 2, 2, 2, 0, 3, 1, 1, 2, 2, 1, 2, 3]
+
+qpu_size=12, num_qubits=48, num_partitions=4, seed=246810
+Number of qubits in circuit 48
+Min e-bit count: 121
+Post-extraction e-bit count: 121
+Time taken for GCP-E: 69.764434 seconds
+Time_fixing taken for GCP-E: 0.138211 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [0, 0, 0, 0, 3, 3, 0, 3, 2, 2, 2, 1, 1, 2, 2, 3, 0, 2, 3, 0, 1, 3, 2, 2, 1, 1, 3, 1, 3, 2, 2, 1, 1, 1, 1, 0, 3, 0, 1, 0, 0, 1, 2, 3, 3, 0, 2, 3]
+
+qpu_size=12, num_qubits=48, num_partitions=4, seed=135791
+Number of qubits in circuit 48
+Min e-bit count: 115
+Post-extraction e-bit count: 115
+Time taken for GCP-E: 69.514417 seconds
+Time_fixing taken for GCP-E: 0.22328 seconds
+Detached count for GCP-E: 0 gates
+Final layout: [2, 2, 2, 3, 3, 3, 3, 3, 0, 3, 1, 0, 1, 2, 1, 1, 2, 2, 0, 3, 3, 0, 2, 0, 1, 1, 0, 0, 2, 2, 3, 0, 1, 3, 0, 1, 1, 2, 0, 2, 1, 0, 1, 3, 0, 1, 3, 2]
 
 

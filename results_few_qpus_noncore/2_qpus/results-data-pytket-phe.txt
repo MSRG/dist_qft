@@ -1,0 +1,271 @@
+qpu_size=4, num_qubits=8, num_partitions=2, seed=56426435
+Number of qubits in circuit 8
+Min e-bit count: 4
+Post-extraction e-bit count: 5
+Time taken for PYTKET_PHE: 0.012187 seconds
+Time_fixing taken for PYTKET_PHE: 0.004463 seconds
+Detached count for PYTKET_PHE: 1 gates
+Final layout: [1, 1, 0, 0, 0, 0, 1, 1]
+
+qpu_size=4, num_qubits=8, num_partitions=2, seed=123456
+Number of qubits in circuit 8
+Min e-bit count: 4
+Post-extraction e-bit count: 9
+Time taken for PYTKET_PHE: 0.013071 seconds
+Time_fixing taken for PYTKET_PHE: 0.925964 seconds
+Detached count for PYTKET_PHE: 4 gates
+Final layout: [0, 0, 1, 1, 1, 1, 0, 0]
+
+qpu_size=4, num_qubits=8, num_partitions=2, seed=987654
+Number of qubits in circuit 8
+Min e-bit count: 4
+Post-extraction e-bit count: 8
+Time taken for PYTKET_PHE: 0.013822 seconds
+Time_fixing taken for PYTKET_PHE: 1.054591 seconds
+Detached count for PYTKET_PHE: 3 gates
+Final layout: [0, 0, 1, 1, 1, 1, 0, 0]
+
+qpu_size=4, num_qubits=8, num_partitions=2, seed=246810
+Number of qubits in circuit 8
+Min e-bit count: 4
+Post-extraction e-bit count: 4
+Time taken for PYTKET_PHE: 0.013907 seconds
+Time_fixing taken for PYTKET_PHE: 1.032406 seconds
+Detached count for PYTKET_PHE: 1 gates
+Final layout: [1, 1, 0, 0, 0, 0, 1, 1]
+
+qpu_size=4, num_qubits=8, num_partitions=2, seed=135791
+Number of qubits in circuit 8
+Min e-bit count: 4
+Post-extraction e-bit count: 7
+Time taken for PYTKET_PHE: 0.013676 seconds
+Time_fixing taken for PYTKET_PHE: 1.033454 seconds
+Detached count for PYTKET_PHE: 3 gates
+Final layout: [1, 1, 0, 0, 0, 0, 1, 1]
+
+qpu_size=8, num_qubits=16, num_partitions=2, seed=56426435
+Number of qubits in circuit 16
+Min e-bit count: 8
+Post-extraction e-bit count: 62
+Time taken for PYTKET_PHE: 0.041141 seconds
+Time_fixing taken for PYTKET_PHE: 0.256412 seconds
+Detached count for PYTKET_PHE: 7 gates
+Final layout: [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0]
+
+qpu_size=8, num_qubits=16, num_partitions=2, seed=123456
+Number of qubits in circuit 16
+Min e-bit count: 8
+Post-extraction e-bit count: 65
+Time taken for PYTKET_PHE: 0.039741 seconds
+Time_fixing taken for PYTKET_PHE: 1.315708 seconds
+Detached count for PYTKET_PHE: 9 gates
+Final layout: [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0]
+
+qpu_size=8, num_qubits=16, num_partitions=2, seed=987654
+Number of qubits in circuit 16
+Min e-bit count: 8
+Post-extraction e-bit count: 62
+Time taken for PYTKET_PHE: 0.035473 seconds
+Time_fixing taken for PYTKET_PHE: 1.293271 seconds
+Detached count for PYTKET_PHE: 7 gates
+Final layout: [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]
+
+qpu_size=8, num_qubits=16, num_partitions=2, seed=246810
+Number of qubits in circuit 16
+Min e-bit count: 8
+Post-extraction e-bit count: 57
+Time taken for PYTKET_PHE: 0.079351 seconds
+Time_fixing taken for PYTKET_PHE: 2.625978 seconds
+Detached count for PYTKET_PHE: 6 gates
+Final layout: [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0]
+
+qpu_size=8, num_qubits=16, num_partitions=2, seed=135791
+Number of qubits in circuit 16
+Min e-bit count: 8
+Post-extraction e-bit count: 64
+Time taken for PYTKET_PHE: 0.072512 seconds
+Time_fixing taken for PYTKET_PHE: 3.607456 seconds
+Detached count for PYTKET_PHE: 8 gates
+Final layout: [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]
+
+qpu_size=12, num_qubits=24, num_partitions=2, seed=56426435
+Number of qubits in circuit 24
+Min e-bit count: 12
+Post-extraction e-bit count: 154
+Time taken for PYTKET_PHE: 0.094155 seconds
+Time_fixing taken for PYTKET_PHE: 1.929301 seconds
+Detached count for PYTKET_PHE: 15 gates
+Final layout: [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1]
+
+qpu_size=12, num_qubits=24, num_partitions=2, seed=123456
+Number of qubits in circuit 24
+Min e-bit count: 12
+Post-extraction e-bit count: 159
+Time taken for PYTKET_PHE: 0.088295 seconds
+Time_fixing taken for PYTKET_PHE: 3.344962 seconds
+Detached count for PYTKET_PHE: 18 gates
+Final layout: [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1]
+
+qpu_size=12, num_qubits=24, num_partitions=2, seed=987654
+Number of qubits in circuit 24
+Min e-bit count: 12
+Post-extraction e-bit count: 160
+Time taken for PYTKET_PHE: 0.088128 seconds
+Time_fixing taken for PYTKET_PHE: 3.201372 seconds
+Detached count for PYTKET_PHE: 18 gates
+Final layout: [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1]
+
+qpu_size=12, num_qubits=24, num_partitions=2, seed=246810
+Number of qubits in circuit 24
+Min e-bit count: 12
+Post-extraction e-bit count: 163
+Time taken for PYTKET_PHE: 0.189204 seconds
+Time_fixing taken for PYTKET_PHE: 6.105832 seconds
+Detached count for PYTKET_PHE: 19 gates
+Final layout: [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1]
+
+qpu_size=12, num_qubits=24, num_partitions=2, seed=135791
+Number of qubits in circuit 24
+Min e-bit count: 12
+Post-extraction e-bit count: 159
+Time taken for PYTKET_PHE: 0.136769 seconds
+Time_fixing taken for PYTKET_PHE: 5.974794 seconds
+Detached count for PYTKET_PHE: 17 gates
+Final layout: [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1]
+
+qpu_size=16, num_qubits=32, num_partitions=2, seed=56426435
+Number of qubits in circuit 32
+Min e-bit count: 16
+Post-extraction e-bit count: 298
+Time taken for PYTKET_PHE: 0.168565 seconds
+Time_fixing taken for PYTKET_PHE: 10.405094 seconds
+Detached count for PYTKET_PHE: 34 gates
+Final layout: [1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]
+
+qpu_size=16, num_qubits=32, num_partitions=2, seed=123456
+Number of qubits in circuit 32
+Min e-bit count: 18
+Post-extraction e-bit count: 301
+Time taken for PYTKET_PHE: 0.250663 seconds
+Time_fixing taken for PYTKET_PHE: 19.500089 seconds
+Detached count for PYTKET_PHE: 33 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0]
+
+qpu_size=16, num_qubits=32, num_partitions=2, seed=987654
+Number of qubits in circuit 32
+Min e-bit count: 16
+Post-extraction e-bit count: 292
+Time taken for PYTKET_PHE: 0.301591 seconds
+Time_fixing taken for PYTKET_PHE: 19.147069 seconds
+Detached count for PYTKET_PHE: 30 gates
+Final layout: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]
+
+qpu_size=16, num_qubits=32, num_partitions=2, seed=246810
+Number of qubits in circuit 32
+Min e-bit count: 16
+Post-extraction e-bit count: 306
+Time taken for PYTKET_PHE: 0.472445 seconds
+Time_fixing taken for PYTKET_PHE: 17.882627 seconds
+Detached count for PYTKET_PHE: 36 gates
+Final layout: [1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]
+
+qpu_size=16, num_qubits=32, num_partitions=2, seed=135791
+Number of qubits in circuit 32
+Min e-bit count: 16
+Post-extraction e-bit count: 285
+Time taken for PYTKET_PHE: 0.342686 seconds
+Time_fixing taken for PYTKET_PHE: 17.939221 seconds
+Detached count for PYTKET_PHE: 27 gates
+Final layout: [1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]
+
+qpu_size=20, num_qubits=40, num_partitions=2, seed=56426435
+Number of qubits in circuit 40
+Min e-bit count: 20
+Post-extraction e-bit count: 485
+Time taken for PYTKET_PHE: 0.300292 seconds
+Time_fixing taken for PYTKET_PHE: 39.927075 seconds
+Detached count for PYTKET_PHE: 56 gates
+Final layout: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+
+qpu_size=20, num_qubits=40, num_partitions=2, seed=123456
+Number of qubits in circuit 40
+Min e-bit count: 20
+Post-extraction e-bit count: 478
+Time taken for PYTKET_PHE: 0.787017 seconds
+Time_fixing taken for PYTKET_PHE: 60.426176 seconds
+Detached count for PYTKET_PHE: 52 gates
+Final layout: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+
+qpu_size=20, num_qubits=40, num_partitions=2, seed=987654
+Number of qubits in circuit 40
+Min e-bit count: 20
+Post-extraction e-bit count: 459
+Time taken for PYTKET_PHE: 0.365788 seconds
+Time_fixing taken for PYTKET_PHE: 64.38807 seconds
+Detached count for PYTKET_PHE: 43 gates
+Final layout: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+
+qpu_size=20, num_qubits=40, num_partitions=2, seed=246810
+Number of qubits in circuit 40
+Min e-bit count: 22
+Post-extraction e-bit count: 456
+Time taken for PYTKET_PHE: 0.689955 seconds
+Time_fixing taken for PYTKET_PHE: 56.983794 seconds
+Detached count for PYTKET_PHE: 42 gates
+Final layout: [1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1]
+
+qpu_size=20, num_qubits=40, num_partitions=2, seed=135791
+Number of qubits in circuit 40
+Min e-bit count: 22
+Post-extraction e-bit count: 485
+Time taken for PYTKET_PHE: 0.321626 seconds
+Time_fixing taken for PYTKET_PHE: 56.476571 seconds
+Detached count for PYTKET_PHE: 58 gates
+Final layout: [1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+
+qpu_size=24, num_qubits=48, num_partitions=2, seed=56426435
+Number of qubits in circuit 48
+Min e-bit count: 24
+Post-extraction e-bit count: 691
+Time taken for PYTKET_PHE: 0.555346 seconds
+Time_fixing taken for PYTKET_PHE: 99.276148 seconds
+Detached count for PYTKET_PHE: 73 gates
+Final layout: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+
+qpu_size=24, num_qubits=48, num_partitions=2, seed=123456
+Number of qubits in circuit 48
+Min e-bit count: 24
+Post-extraction e-bit count: 691
+Time taken for PYTKET_PHE: 0.512339 seconds
+Time_fixing taken for PYTKET_PHE: 108.464846 seconds
+Detached count for PYTKET_PHE: 73 gates
+Final layout: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+
+qpu_size=24, num_qubits=48, num_partitions=2, seed=987654
+Number of qubits in circuit 48
+Min e-bit count: 24
+Post-extraction e-bit count: 684
+Time taken for PYTKET_PHE: 0.574898 seconds
+Time_fixing taken for PYTKET_PHE: 92.162056 seconds
+Detached count for PYTKET_PHE: 70 gates
+Final layout: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+
+qpu_size=24, num_qubits=48, num_partitions=2, seed=246810
+Number of qubits in circuit 48
+Min e-bit count: 24
+Post-extraction e-bit count: 678
+Time taken for PYTKET_PHE: 0.516032 seconds
+Time_fixing taken for PYTKET_PHE: 102.884113 seconds
+Detached count for PYTKET_PHE: 67 gates
+Final layout: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+
+qpu_size=24, num_qubits=48, num_partitions=2, seed=135791
+Number of qubits in circuit 48
+Min e-bit count: 24
+Post-extraction e-bit count: 699
+Time taken for PYTKET_PHE: 0.517635 seconds
+Time_fixing taken for PYTKET_PHE: 115.647665 seconds
+Detached count for PYTKET_PHE: 77 gates
+Final layout: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+
+

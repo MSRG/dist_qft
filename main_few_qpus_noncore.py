@@ -15,8 +15,10 @@ from disqco.parti.FM.FM_methods import set_initial_partitions
 from disqco.parti.FM.multilevel_FM import MLFM_recursive
 from disqco.parti.genetic.genetic_algorithm_original import \
     Genetic_Partitioning
+from pytket import OpType
 from pytket.circuit import Circuit as PytketCircuit
 from pytket.extensions.qiskit import qiskit_to_tk
+from pytket.passes import SquashCustom
 from pytket_dqc_cpp.allocators import Annealing, HypergraphPartitioning
 from pytket_dqc_cpp.allocators import Random as RandomAllocator
 from pytket_dqc_cpp.distributors import (Distributor,
@@ -26,32 +28,71 @@ from pytket_dqc_cpp.refiners import (DetachedGates, EagerHTypeMerge,
                                      IntertwinedDTypeMerge, NeighbouringDTypeMerge,
                                      RepeatRefiner, SequenceRefiner, VertexCover)
 from pytket_dqc_cpp.utils import DQCPass, ebit_cost
+from pytket_dqc_cpp.utils.gateset import dqc_1_qubit, tk1_to_euler
 from qiskit import QuantumCircuit as QiskitCircuit
 from qiskit import transpile
 from qiskit.circuit.library import QFT
 
-SEED = 56426435
+SEEDS = [56426435, 123456, 987654, 246810, 135791]
 
 
-def get_QFT_circuit_qiskit(num_qubits):
+def get_QFT_circuit_qiskit(num_qubits, seed=SEEDS[0]):
     circ = QiskitCircuit(num_qubits, name="$$QFT$$")
     for i in range(num_qubits):    
         # disqco circuit extraction only works for u gates
         circ.u(np.pi/2, 0, np.pi, num_qubits-1-i) # h gate
         for j in range(i + 1, num_qubits):
             circ.cp(np.pi / 2 ** (j - i), num_qubits-1-i, num_qubits-1-j)
-    return circ
+    for i in range(num_qubits // 2):
+        circ.swap(num_qubits - 1 - i, i)
+    return transpile(
+        circ,
+        basis_gates=['u', 'cp'],
+        optimization_level=1,
+        approximation_degree=1.0,
+        seed_transpiler=seed,
+    )
 
-def get_QFT_circuit_pytket(num_qubits):
+def get_QFT_circuit_pytket(num_qubits, seed=None):
     circ = PytketCircuit(num_qubits, name="$$QFT$$")
     for i in range(num_qubits):
         circ.H(num_qubits-1-i)
         for j in range(i + 1, num_qubits):
             circ.CU1(1 / 2 ** (j - i), num_qubits-1-i, num_qubits-1-j)
-    return circ
+    for i in range(num_qubits // 2):
+        circ.SWAP(i, num_qubits - 1 - i)
+
+    swap_tmpl = PytketCircuit(2)
+    swap_tmpl.SWAP(0, 1)
+    DQCPass().apply(swap_tmpl)
+    swap_cmds = swap_tmpl.get_commands()
+
+    out = PytketCircuit(circ.n_qubits, name=circ.name)
+    num_swaps = 0
+    for cmd in circ.get_commands():
+        if cmd.op.type == OpType.SWAP:
+            num_swaps += 1
+            q0, q1 = cmd.qubits
+            qmap = {swap_tmpl.qubits[0]: q0, swap_tmpl.qubits[1]: q1}
+            for sc in swap_cmds:
+                out.add_gate(sc.op, [qmap[q] for q in sc.qubits])
+        else:
+            out.add_gate(cmd.op, cmd.qubits)
+    out.add_phase(circ.phase + swap_tmpl.phase * num_swaps)
+    SquashCustom(dqc_1_qubit, tk1_to_euler).apply(out)
+
+    clean = PytketCircuit(out.n_qubits, name=out.name)
+    for cmd in out.get_commands():
+        if cmd.op.type == OpType.Rz:
+            angle = float(cmd.op.params[0]) % 2.0
+            if np.isclose(angle, 0.0, atol=1e-12) or np.isclose(angle, 2.0, atol=1e-12):
+                continue
+        clean.add_gate(cmd.op, cmd.qubits)
+    clean.add_phase(out.phase)
+    return clean
 
 
-def _test_GCP(circuit, qpu_sizes, num_partitions, gate_packing):
+def _test_GCP(circuit, qpu_sizes, num_partitions, gate_packing, seed):
     start = time.time()
     genetic_partitioner = Genetic_Partitioning(circuit, qpu_sizes, gate_packing=gate_packing)
     population, max_over_time = genetic_partitioner.run(
@@ -68,26 +109,33 @@ def _test_GCP(circuit, qpu_sizes, num_partitions, gate_packing):
     cost = max_over_time[-1]
     assignment = population[0][0]
     num_qubits = circuit.num_qubits
+    layer_assign = [layer[:num_qubits] for layer in assignment]
+    final_layout = assignment[-1][:num_qubits].tolist()
     graph = QuantumCircuitHyperGraph(circuit, group_gates=gate_packing, anti_diag=True, map_circuit=True)
     start = time.time()
-    extractor = PartitionedCircuitExtractor(graph=graph,
-                                            partition_assignment=[layer[:num_qubits] for layer in assignment],
-                                            qpu_info=qpu_sizes,
-                                            comm_info=[2]*num_partitions)
-    final_circuit = extractor.extract_partitioned_circuit()
-    stop = time.time()
-    duration_fixing = stop - start
-    partitioned_circuit_opt_EPR = transpile(final_circuit, basis_gates=['cp', 'u', 'EPR'])
-    cost_post = partitioned_circuit_opt_EPR.count_ops().get('EPR', 0)
-    return cost, cost_post, duration, duration_fixing, 0
+    try:
+        extractor = PartitionedCircuitExtractor(graph=graph,
+                                                partition_assignment=layer_assign,
+                                                qpu_info=qpu_sizes,
+                                                comm_info=[2]*num_partitions)
+        final_circuit = extractor.extract_partitioned_circuit()
+        final_layout = extractor.current_assignment[:num_qubits].tolist()
+        duration_fixing = time.time() - start
+        partitioned_circuit_opt_EPR = transpile(final_circuit, basis_gates=['cp', 'u', 'EPR'], seed_transpiler=seed)
+        cost_post = partitioned_circuit_opt_EPR.count_ops().get('EPR', 0)
+    except Exception as exc:
+        duration_fixing = time.time() - start
+        logging.warning("GCP circuit extraction failed: %s", exc)
+        cost_post = None
+    return cost, cost_post, duration, duration_fixing, 0, final_layout
 
-def test_GCP_S(circuit, qpu_sizes, num_partitions):
-    return _test_GCP(circuit, qpu_sizes, num_partitions, gate_packing=False)
+def test_GCP_S(circuit, qpu_sizes, num_partitions, seed):
+    return _test_GCP(circuit, qpu_sizes, num_partitions, gate_packing=False, seed=seed)
 
-def test_GCP_E(circuit, qpu_sizes, num_partitions):
-    return _test_GCP(circuit, qpu_sizes, num_partitions, gate_packing=True)
+def test_GCP_E(circuit, qpu_sizes, num_partitions, seed):
+    return _test_GCP(circuit, qpu_sizes, num_partitions, gate_packing=True, seed=seed)
 
-def test_FGP(circuit, qpu_sizes, num_partitions):
+def test_FGP(circuit, qpu_sizes, num_partitions, seed):
     start = time.time()
     initial_partition = set_initial_partition_fgp(qpu_info=qpu_sizes, num_partitions=num_partitions)
     partition, cost, mapping = fgp_algorithm(circuit=circuit, 
@@ -98,11 +146,12 @@ def test_FGP(circuit, qpu_sizes, num_partitions):
     stop = time.time()
     duration = stop - start
     duration_fixing = 0
+    final_layout = partition[-1][:circuit.num_qubits].tolist()
     # No circuit extraction is performed, so there is no separate
     # post-extraction cost: the partitioning cost is used for both.
-    return cost, cost, duration, duration_fixing, 0
+    return cost, cost, duration, duration_fixing, 0, final_layout
 
-def test_MLFM_R(circuit, qpu_sizes, num_partitions):
+def test_MLFM_R(circuit, qpu_sizes, num_partitions, seed):
     quantum_network = QuantumNetwork(qpu_sizes)
     num_qubits = circuit.num_qubits
     depth = circuit.depth()
@@ -118,24 +167,30 @@ def test_MLFM_R(circuit, qpu_sizes, num_partitions):
     duration = stop - start
     cost = min(cost_list_MLFMR)
     assignment = assignment_list_MLFMR[np.argmin(cost_list_MLFMR)]
+    final_layout = assignment[-1][:num_qubits].tolist()
     start = time.time()
-    extractor = PartitionedCircuitExtractor(graph=graph, partition_assignment=assignment, qpu_info=qpu_sizes, comm_info=[2]*num_partitions)
-    final_circuit = extractor.extract_partitioned_circuit()
-    stop = time.time()
-    duration_fixing = stop - start
-    partitioned_circuit_opt_EPR = transpile(final_circuit, basis_gates=['cp', 'u', 'EPR'])
-    cost_post = partitioned_circuit_opt_EPR.count_ops().get('EPR', 0)
+    try:
+        extractor = PartitionedCircuitExtractor(graph=graph, partition_assignment=assignment, qpu_info=qpu_sizes, comm_info=[2]*num_partitions)
+        final_circuit = extractor.extract_partitioned_circuit()
+        final_layout = extractor.current_assignment[:num_qubits].tolist()
+        duration_fixing = time.time() - start
+        partitioned_circuit_opt_EPR = transpile(final_circuit, basis_gates=['cp', 'u', 'EPR'], seed_transpiler=seed)
+        cost_post = partitioned_circuit_opt_EPR.count_ops().get('EPR', 0)
+    except Exception as exc:
+        duration_fixing = time.time() - start
+        logging.warning("MLFM_R circuit extraction failed: %s", exc)
+        cost_post = None
     # print(f'Number of communication qubits needed per qpu: {(final_circuit.num_qubits - sum(qpu_sizes))/num_partitions}')
-    return cost, cost_post, duration, duration_fixing, 0
+    return cost, cost_post, duration, duration_fixing, 0, final_layout
 
-def test_GATE_PACKED(circuit, qpu_sizes, num_partitions):
+def test_GATE_PACKED(circuit, qpu_sizes, num_partitions, seed):
     qpu_sizes = sorted(qpu_sizes)
     cost = sum(k*qpu_size for k,qpu_size in enumerate(qpu_sizes))
     duration = 0
     duration_fixing = 0
-    return cost, cost, duration, duration_fixing, 0
+    return cost, cost, duration, duration_fixing, 0, None
 
-def test_DETACHED_GATE(circuit, qpu_sizes, num_partitions):
+def test_DETACHED_GATE(circuit, qpu_sizes, num_partitions, seed):
     qpu_sizes = sorted(qpu_sizes)
     cost = 2 * sum(qpu_sizes[:-3])
     if len(qpu_sizes) > 2:
@@ -144,21 +199,21 @@ def test_DETACHED_GATE(circuit, qpu_sizes, num_partitions):
         cost += qpu_sizes[-2]
     duration = 0
     duration_fixing = 0
-    return cost, cost, duration, duration_fixing, 0
+    return cost, cost, duration, duration_fixing, 0, None
 
-def test_LINEAR_TOPOLOGY(circuit, qpu_sizes, num_partitions):
+def test_LINEAR_TOPOLOGY(circuit, qpu_sizes, num_partitions, seed):
     # Pair the smallest QPUs with the largest hop counts.
     num_qpus = len(qpu_sizes)
     cost = sum(2 * (num_qpus - k) * size for k, size in enumerate(sorted(qpu_sizes)[:-1], start=1))
-    return cost, cost, 0, 0, 0
+    return cost, cost, 0, 0, 0, None
 
-def test_TWO_PHASE(circuit, qpu_sizes, num_partitions):
+def test_TWO_PHASE(circuit, qpu_sizes, num_partitions, seed):
     num_qpus = len(qpu_sizes)
     num_qubits = sum(qpu_sizes)
     if len(set(qpu_sizes)) == 1:
         # For equal sizes, n / m is the size of one QPU.
         cost = (num_qubits * num_qpus - qpu_sizes[0] * (num_qpus % 2)) // 2
-        return cost, cost, 0, 0, 0
+        return cost, cost, 0, 0, 0, None
 
     logging.warning("TWO_PHASE: unequal QPU sizes; reporting lower and upper bounds.")
     qpu_sizes = sorted(qpu_sizes, reverse=True)
@@ -167,9 +222,9 @@ def test_TWO_PHASE(circuit, qpu_sizes, num_partitions):
     max_qpu_size = qpu_sizes[0]
     lower_bound = first_phase_cost + (num_qubits - max_qpu_size + 1) // 2
     upper_bound = first_phase_cost + num_qubits // 2
-    return lower_bound, upper_bound, 0, 0, 0
+    return lower_bound, upper_bound, 0, 0, 0, None
 
-def test_PYTKET_PE(circuit, qpu_sizes, num_partitions):
+def test_PYTKET_PE(circuit, qpu_sizes, num_partitions, seed):
     qpu_indices = list(range(num_partitions))
     qpu_cum_sizes = [0] + list(np.cumsum(qpu_sizes))
     qpu_qubits_ranges = [range(start, stop) for start,stop in zip(qpu_cum_sizes, qpu_cum_sizes[1:])]
@@ -189,30 +244,33 @@ def test_PYTKET_PE(circuit, qpu_sizes, num_partitions):
     - PartitioningHeterogeneousEmbedding, that includes embedding
     but removing the boundary reallocation of the latter (i.e. removing the 'Heterogeneous' part).
     """
-    distribution = HypergraphPartitioning().allocate(circuit, network, seed=SEED)
-    refiner = RepeatRefiner(EagerHTypeMerge())
-    refiner.refine(distribution)
-    
+    try:
+        distribution = HypergraphPartitioning().allocate(circuit, network, seed=seed)
+        refiner = RepeatRefiner(EagerHTypeMerge())
+        refiner.refine(distribution)
+    except Exception as exc:
+        logging.warning("PYTKET_PE partitioning failed: %s", exc)
+        return None, None, time.time() - start, 0.0, 0, None
+
     stop = time.time()
     duration = stop - start
 
     cost_pre = distribution.cost()
-    start = time.time()
-    distributed_circuit = distribution.to_pytket_circuit(allow_update=True)
-    stop = time.time()
-    duration_fixing = stop - start
-    cost_post = ebit_cost(distributed_circuit)
-    # nl_count = distribution.non_local_gate_count()
     detached_count = distribution.detached_gate_count()
+    final_layout = [distribution.placement.placement[q] for q in range(circuit.n_qubits)]
+    start = time.time()
+    try:
+        distributed_circuit = distribution.to_pytket_circuit(allow_update=True)
+        duration_fixing = time.time() - start
+        cost_post = ebit_cost(distributed_circuit)
+    except Exception as exc:
+        duration_fixing = time.time() - start
+        logging.warning("PYTKET_PE circuit extraction failed: %s", exc)
+        cost_post = None
 
-    # print(f"{cost_pre=}")
-    # print(f"{cost_post=}")
-    # print(f"{nl_count=}")
-    # print(f"{detached_count=}")
+    return cost_pre, cost_post, duration, duration_fixing, detached_count, final_layout
 
-    return cost_pre, cost_post, duration, duration_fixing, detached_count
-
-def test_PYTKET_PHE(circuit, qpu_sizes, num_partitions):
+def test_PYTKET_PHE(circuit, qpu_sizes, num_partitions, seed):
     qpu_indices = list(range(num_partitions))
     qpu_cum_sizes = [0] + list(np.cumsum(qpu_sizes))
     qpu_qubits_ranges = [range(start, stop) for start,stop in zip(qpu_cum_sizes, qpu_cum_sizes[1:])]
@@ -228,22 +286,31 @@ def test_PYTKET_PHE(circuit, qpu_sizes, num_partitions):
     cited in [Andres-Matrinez et al. 2024] and recommended by Burt
     """
 
-    distribution = PartitioningHeterogeneousEmbedding().distribute(circuit, network, seed=SEED)
+    try:
+        distribution = PartitioningHeterogeneousEmbedding().distribute(circuit, network, seed=seed)
+    except Exception as exc:
+        logging.warning("PYTKET_PHE partitioning failed: %s", exc)
+        return None, None, time.time() - start, 0.0, 0, None
 
     stop = time.time()
     duration = stop - start
 
     cost_pre = distribution.cost()
-    start = time.time()
-    distributed_circuit = distribution.to_pytket_circuit(allow_update=True)
-    stop = time.time()
-    duration_fixing = stop - start
-    cost_post = ebit_cost(distributed_circuit)
     detached_count = distribution.detached_gate_count()
+    final_layout = [distribution.placement.placement[q] for q in range(circuit.n_qubits)]
+    start = time.time()
+    try:
+        distributed_circuit = distribution.to_pytket_circuit(allow_update=True)
+        duration_fixing = time.time() - start
+        cost_post = ebit_cost(distributed_circuit)
+    except Exception as exc:
+        duration_fixing = time.time() - start
+        logging.warning("PYTKET_PHE circuit extraction failed: %s", exc)
+        cost_post = None
 
-    return cost_pre, cost_post, duration, duration_fixing, detached_count
+    return cost_pre, cost_post, duration, duration_fixing, detached_count, final_layout
 
-def test_PYTKET_AESD(circuit, qpu_sizes, num_partitions):
+def test_PYTKET_AESD(circuit, qpu_sizes, num_partitions, seed):
     qpu_indices = list(range(num_partitions))
     qpu_cum_sizes = [0] + list(np.cumsum(qpu_sizes))
     qpu_qubits_ranges = [range(start, stop) for start,stop in zip(qpu_cum_sizes, qpu_cum_sizes[1:])]
@@ -271,91 +338,87 @@ def test_PYTKET_AESD(circuit, qpu_sizes, num_partitions):
         def __init__(self):
             self.random_allocator = RandomAllocator()
         def allocate(self, circ, network, **kwargs):
-            return self.random_allocator.allocate(circ, network, seed=SEED, **kwargs)
-    distribution = Annealing().allocate(circuit, network, seed=SEED, initial_place_method=SeededRandomAllocator())
-    # CoverEmbedding
-    VertexCover().refine(distribution)
-    # Steiner
-    refiner_list = [
-        NeighbouringDTypeMerge(),
-        IntertwinedDTypeMerge(),
-    ]
-    refiner = RepeatRefiner(SequenceRefiner(refiner_list))
-    refiner.refine(distribution)
-    # Detached
-    DetachedGates().refine(distribution, seed=SEED)
+            return self.random_allocator.allocate(circ, network, seed=seed, **kwargs)
+    try:
+        distribution = Annealing().allocate(circuit, network, seed=seed, initial_place_method=SeededRandomAllocator())
+        # CoverEmbedding
+        VertexCover().refine(distribution)
+        # Steiner
+        refiner_list = [
+            NeighbouringDTypeMerge(),
+            IntertwinedDTypeMerge(),
+        ]
+        refiner = RepeatRefiner(SequenceRefiner(refiner_list))
+        refiner.refine(distribution)
+        # Detached
+        DetachedGates().refine(distribution, seed=seed)
+    except Exception as exc:
+        logging.warning("PYTKET_AESD partitioning failed: %s", exc)
+        return None, None, time.time() - start, 0.0, 0, None
 
     stop = time.time()
     duration = stop - start
 
     cost_pre = distribution.cost()
-    start = time.time()
-    distributed_circuit = distribution.to_pytket_circuit(allow_update=True)
-    stop = time.time()
-    duration_fixing = stop - start
-    cost_post = ebit_cost(distributed_circuit)
     detached_count = distribution.detached_gate_count()
+    final_layout = [distribution.placement.placement[q] for q in range(circuit.n_qubits)]
+    start = time.time()
+    try:
+        distributed_circuit = distribution.to_pytket_circuit(allow_update=True)
+        duration_fixing = time.time() - start
+        cost_post = ebit_cost(distributed_circuit)
+    except Exception as exc:
+        duration_fixing = time.time() - start
+        logging.warning("PYTKET_AESD circuit extraction failed: %s", exc)
+        cost_post = None
 
-    return cost_pre, cost_post, duration, duration_fixing, detached_count
+    return cost_pre, cost_post, duration, duration_fixing, detached_count, final_layout
 
 
 def main():
-    np.random.seed(SEED)
-    random.seed(SEED)
-
-    # The plot script reads the core results and adds floor(n/2) teleportations
-    # to them. Only the dedicated non-core analytical methods run here.
     result_filenames = [
-        # "results-data-gcp-s.txt",
-        # "results-data-gcp-e.txt",
-        # "results-data-fgp-roee.txt",
-        # "results-data-mlfm-r.txt", 
-        # "results-data-gate-packed.txt",
-        # "results-data-gate-detached.txt",
-        # "results-data-pytket-pe.txt",
-        # "results-data-pytket-aesd.txt",
-        # "results-data-pytket-phe.txt",
+        "results-data-gcp-s.txt",
+        "results-data-gcp-e.txt",
+        "results-data-fgp-roee.txt",
+        "results-data-mlfm-r.txt", 
+        "results-data-pytket-pe.txt",
+        "results-data-pytket-aesd.txt",
+        "results-data-pytket-phe.txt",
         "results-data-linear-topology.txt",
         "results-data-two-phase.txt",
     ]
     method_names = [
-        # "GCP-S",
-        # "GCP-E",
-        # "FGP-rOEE",
-        # "MLFM_R",
-        # "GATE_PACKED",
-        # "DETACHED_GATE",
-        # "PYTKET_PE",
-        # "PYTKET_AESD",
-        # "PYTKET_PHE",
+        "GCP-S",
+        "GCP-E",
+        "FGP-rOEE",
+        "MLFM_R",
+        "PYTKET_PE",
+        "PYTKET_AESD",
+        "PYTKET_PHE",
         "LINEAR_TOPOLOGY",
         "TWO_PHASE",
     ]
     test_methods = [
-        # test_GCP_S, 
-        # test_GCP_E, 
-        # test_FGP, 
-        # test_MLFM_R, 
-        # test_GATE_PACKED, 
-        # test_DETACHED_GATE,
-        # test_PYTKET_PE, 
-        # test_PYTKET_AESD,
-        # test_PYTKET_PHE, 
+        test_GCP_S, 
+        test_GCP_E, 
+        test_FGP, 
+        test_MLFM_R, 
+        test_PYTKET_PE, 
+        test_PYTKET_AESD,
+        test_PYTKET_PHE, 
         test_LINEAR_TOPOLOGY,
         test_TWO_PHASE,
     ]
     qft_methods = [
-        # get_QFT_circuit_qiskit, 
-        # get_QFT_circuit_qiskit, 
-        # get_QFT_circuit_qiskit, 
-        # get_QFT_circuit_qiskit, 
-        # lambda n: None, 
-        # lambda n: None, 
-        # get_QFT_circuit_pytket, 
-        # get_QFT_circuit_pytket,
-        # get_QFT_circuit_pytket, 
-        lambda n: None,
-        lambda n: None,
+        get_QFT_circuit_qiskit, 
+        get_QFT_circuit_qiskit, 
+        get_QFT_circuit_qiskit, 
+        get_QFT_circuit_qiskit, 
+        get_QFT_circuit_pytket, 
+        get_QFT_circuit_pytket,
+        get_QFT_circuit_pytket, 
+        lambda n, s=None: None,
+        lambda n, s=None: None,
     ]
 
     for get_QFT_circuit, test_method, method_name, result_filename in zip(qft_methods, test_methods, method_names, result_filenames):
@@ -370,22 +433,29 @@ def main():
 
                 print(f"Testing {num_qubits=}")
 
-                circuit = get_QFT_circuit(num_qubits)
-
                 qpu_size = num_qubits // num_partitions
                 qpu_sizes = [qpu_size] * num_partitions # Equal sized QPUs
 
-                output_string += f"{qpu_size=}, {num_qubits=}, {num_partitions=}\n"
+                for seed in SEEDS:
+                    np.random.seed(seed)
+                    random.seed(seed)
 
-                output_string += f'Number of qubits in circuit {num_qubits}\n'
-                cost_pre, cost_post, time, time_fixing, detached_count = test_method(circuit, qpu_sizes, num_partitions)
-                output_string += f"Min e-bit count: {cost_pre}\n"
-                output_string += f"Post-extraction e-bit count: {cost_post}\n"
-                output_string += f"Time taken for {method_name}: {time} seconds\n"
-                output_string += f"Time_fixing taken for {method_name}: {time_fixing} seconds\n"
-                output_string += f"Detached count for {method_name}: {detached_count} gates\n\n"
+                    circuit = get_QFT_circuit(num_qubits, seed)
+
+                    output_string += f"{qpu_size=}, {num_qubits=}, {num_partitions=}, {seed=}\n"
+                    output_string += f'Number of qubits in circuit {num_qubits}\n'
+                    cost_pre, cost_post, duration, duration_fixing, detached_count, final_layout = test_method(
+                        circuit, qpu_sizes, num_partitions, seed
+                    )
+                    output_string += f"Min e-bit count: {cost_pre}\n"
+                    output_string += f"Post-extraction e-bit count: {cost_post}\n"
+                    output_string += f"Time taken for {method_name}: {duration} seconds\n"
+                    output_string += f"Time_fixing taken for {method_name}: {duration_fixing} seconds\n"
+                    output_string += f"Detached count for {method_name}: {detached_count} gates\n"
+                    output_string += f"Final layout: {final_layout}\n\n"
 
             filepath = Path(f'./results_few_qpus_noncore/{num_partitions}_qpus/{result_filename}')
+            filepath.parent.mkdir(parents=True, exist_ok=True)
             with filepath.open('w') as f:
                 print(output_string, file=f)
 
