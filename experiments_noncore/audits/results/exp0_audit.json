@@ -1,0 +1,706 @@
+{
+  "seed": 56426435,
+  "all_exact_passed": true,
+  "pitfalls": [
+    {
+      "num_qubits": 8,
+      "pitfall": "vanilla_pytket_DQCPass",
+      "expected_2q": 40,
+      "actual_2q": 40,
+      "dropped_or_elided_2q": 0,
+      "note": "RemoveRedundancies drops CU1(1/2^k) for k>=37"
+    },
+    {
+      "num_qubits": 8,
+      "pitfall": "vanilla_qiskit_opt2",
+      "expected_2q": 40,
+      "actual_2q": 28,
+      "dropped_or_elided_2q": 12,
+      "core_2q": 28,
+      "note": "ElidePermutations removes all SWAPs into final_layout"
+    },
+    {
+      "num_qubits": 8,
+      "pitfall": "vanilla_qiskit_opt3",
+      "expected_2q": 40,
+      "actual_2q": 28,
+      "dropped_or_elided_2q": 12,
+      "core_2q": 28,
+      "note": "ElidePermutations removes all SWAPs into final_layout"
+    },
+    {
+      "num_qubits": 8,
+      "pitfall": "naive_transpile_tk_to_qiskit",
+      "expected_2q": 40,
+      "actual_2q": 80,
+      "doubled_extra_2q": 40,
+      "note": "Qiskit BasisTranslator decomposes cu1 via cx into 2 cp gates"
+    },
+    {
+      "num_qubits": 16,
+      "pitfall": "vanilla_pytket_DQCPass",
+      "expected_2q": 144,
+      "actual_2q": 144,
+      "dropped_or_elided_2q": 0,
+      "note": "RemoveRedundancies drops CU1(1/2^k) for k>=37"
+    },
+    {
+      "num_qubits": 16,
+      "pitfall": "vanilla_qiskit_opt2",
+      "expected_2q": 144,
+      "actual_2q": 120,
+      "dropped_or_elided_2q": 24,
+      "core_2q": 120,
+      "note": "ElidePermutations removes all SWAPs into final_layout"
+    },
+    {
+      "num_qubits": 16,
+      "pitfall": "vanilla_qiskit_opt3",
+      "expected_2q": 144,
+      "actual_2q": 120,
+      "dropped_or_elided_2q": 24,
+      "core_2q": 120,
+      "note": "ElidePermutations removes all SWAPs into final_layout"
+    },
+    {
+      "num_qubits": 16,
+      "pitfall": "naive_transpile_tk_to_qiskit",
+      "expected_2q": 144,
+      "actual_2q": 288,
+      "doubled_extra_2q": 144,
+      "note": "Qiskit BasisTranslator decomposes cu1 via cx into 2 cp gates"
+    },
+    {
+      "num_qubits": 24,
+      "pitfall": "vanilla_pytket_DQCPass",
+      "expected_2q": 312,
+      "actual_2q": 312,
+      "dropped_or_elided_2q": 0,
+      "note": "RemoveRedundancies drops CU1(1/2^k) for k>=37"
+    },
+    {
+      "num_qubits": 24,
+      "pitfall": "vanilla_qiskit_opt2",
+      "expected_2q": 312,
+      "actual_2q": 276,
+      "dropped_or_elided_2q": 36,
+      "core_2q": 276,
+      "note": "ElidePermutations removes all SWAPs into final_layout"
+    },
+    {
+      "num_qubits": 24,
+      "pitfall": "vanilla_qiskit_opt3",
+      "expected_2q": 312,
+      "actual_2q": 276,
+      "dropped_or_elided_2q": 36,
+      "core_2q": 276,
+      "note": "ElidePermutations removes all SWAPs into final_layout"
+    },
+    {
+      "num_qubits": 24,
+      "pitfall": "naive_transpile_tk_to_qiskit",
+      "expected_2q": 312,
+      "actual_2q": 624,
+      "doubled_extra_2q": 312,
+      "note": "Qiskit BasisTranslator decomposes cu1 via cx into 2 cp gates"
+    },
+    {
+      "num_qubits": 32,
+      "pitfall": "vanilla_pytket_DQCPass",
+      "expected_2q": 544,
+      "actual_2q": 544,
+      "dropped_or_elided_2q": 0,
+      "note": "RemoveRedundancies drops CU1(1/2^k) for k>=37"
+    },
+    {
+      "num_qubits": 32,
+      "pitfall": "vanilla_qiskit_opt2",
+      "expected_2q": 544,
+      "actual_2q": 496,
+      "dropped_or_elided_2q": 48,
+      "core_2q": 496,
+      "note": "ElidePermutations removes all SWAPs into final_layout"
+    },
+    {
+      "num_qubits": 32,
+      "pitfall": "vanilla_qiskit_opt3",
+      "expected_2q": 544,
+      "actual_2q": 496,
+      "dropped_or_elided_2q": 48,
+      "core_2q": 496,
+      "note": "ElidePermutations removes all SWAPs into final_layout"
+    },
+    {
+      "num_qubits": 32,
+      "pitfall": "naive_transpile_tk_to_qiskit",
+      "expected_2q": 544,
+      "actual_2q": 1088,
+      "doubled_extra_2q": 544,
+      "note": "Qiskit BasisTranslator decomposes cu1 via cx into 2 cp gates"
+    },
+    {
+      "num_qubits": 40,
+      "pitfall": "vanilla_pytket_DQCPass",
+      "expected_2q": 840,
+      "actual_2q": 834,
+      "dropped_or_elided_2q": 6,
+      "note": "RemoveRedundancies drops CU1(1/2^k) for k>=37"
+    },
+    {
+      "num_qubits": 40,
+      "pitfall": "vanilla_qiskit_opt2",
+      "expected_2q": 840,
+      "actual_2q": 780,
+      "dropped_or_elided_2q": 60,
+      "core_2q": 780,
+      "note": "ElidePermutations removes all SWAPs into final_layout"
+    },
+    {
+      "num_qubits": 40,
+      "pitfall": "vanilla_qiskit_opt3",
+      "expected_2q": 840,
+      "actual_2q": 780,
+      "dropped_or_elided_2q": 60,
+      "core_2q": 780,
+      "note": "ElidePermutations removes all SWAPs into final_layout"
+    },
+    {
+      "num_qubits": 40,
+      "pitfall": "naive_transpile_tk_to_qiskit",
+      "expected_2q": 840,
+      "actual_2q": 1680,
+      "doubled_extra_2q": 840,
+      "note": "Qiskit BasisTranslator decomposes cu1 via cx into 2 cp gates"
+    },
+    {
+      "num_qubits": 48,
+      "pitfall": "vanilla_pytket_DQCPass",
+      "expected_2q": 1200,
+      "actual_2q": 1134,
+      "dropped_or_elided_2q": 66,
+      "note": "RemoveRedundancies drops CU1(1/2^k) for k>=37"
+    },
+    {
+      "num_qubits": 48,
+      "pitfall": "vanilla_qiskit_opt2",
+      "expected_2q": 1200,
+      "actual_2q": 1128,
+      "dropped_or_elided_2q": 72,
+      "core_2q": 1128,
+      "note": "ElidePermutations removes all SWAPs into final_layout"
+    },
+    {
+      "num_qubits": 48,
+      "pitfall": "vanilla_qiskit_opt3",
+      "expected_2q": 1200,
+      "actual_2q": 1128,
+      "dropped_or_elided_2q": 72,
+      "core_2q": 1128,
+      "note": "ElidePermutations removes all SWAPs into final_layout"
+    },
+    {
+      "num_qubits": 48,
+      "pitfall": "naive_transpile_tk_to_qiskit",
+      "expected_2q": 1200,
+      "actual_2q": 2400,
+      "doubled_extra_2q": 1200,
+      "note": "Qiskit BasisTranslator decomposes cu1 via cx into 2 cp gates"
+    }
+  ],
+  "exact_checks": [
+    {
+      "variant": "qiskit_opt1_fwd",
+      "source_transpiler": "qiskit",
+      "num_qubits": 8,
+      "qiskit_ops": {
+        "cp": 40,
+        "u": 32
+      },
+      "pytket_ops": {
+        "H": 32,
+        "CU1": 40
+      },
+      "two_qubit_gates": 40,
+      "qiskit_depth": 21,
+      "pytket_depth": 21,
+      "passed": true
+    },
+    {
+      "variant": "qiskit_opt1_rev",
+      "source_transpiler": "qiskit",
+      "num_qubits": 8,
+      "qiskit_ops": {
+        "cp": 40,
+        "u": 31
+      },
+      "pytket_ops": {
+        "H": 30,
+        "CU1": 40
+      },
+      "two_qubit_gates": 40,
+      "qiskit_depth": 21,
+      "pytket_depth": 21,
+      "passed": true
+    },
+    {
+      "variant": "qiskit_opt3_no_elide",
+      "source_transpiler": "qiskit",
+      "num_qubits": 8,
+      "qiskit_ops": {
+        "cp": 40,
+        "u": 32
+      },
+      "pytket_ops": {
+        "H": 32,
+        "CU1": 40
+      },
+      "two_qubit_gates": 40,
+      "qiskit_depth": 21,
+      "pytket_depth": 21,
+      "passed": true
+    },
+    {
+      "variant": "pytket_dqc_exact",
+      "source_transpiler": "pytket",
+      "num_qubits": 8,
+      "qiskit_ops": {
+        "cp": 40,
+        "u": 32
+      },
+      "pytket_ops": {
+        "H": 32,
+        "CU1": 40
+      },
+      "two_qubit_gates": 40,
+      "qiskit_depth": 21,
+      "pytket_depth": 21,
+      "passed": true
+    },
+    {
+      "variant": "qiskit_opt1_fwd",
+      "source_transpiler": "qiskit",
+      "num_qubits": 16,
+      "qiskit_ops": {
+        "cp": 144,
+        "u": 64
+      },
+      "pytket_ops": {
+        "H": 64,
+        "CU1": 144
+      },
+      "two_qubit_gates": 144,
+      "qiskit_depth": 37,
+      "pytket_depth": 37,
+      "passed": true
+    },
+    {
+      "variant": "qiskit_opt1_rev",
+      "source_transpiler": "qiskit",
+      "num_qubits": 16,
+      "qiskit_ops": {
+        "cp": 144,
+        "u": 63
+      },
+      "pytket_ops": {
+        "H": 62,
+        "CU1": 144
+      },
+      "two_qubit_gates": 144,
+      "qiskit_depth": 37,
+      "pytket_depth": 37,
+      "passed": true
+    },
+    {
+      "variant": "qiskit_opt3_no_elide",
+      "source_transpiler": "qiskit",
+      "num_qubits": 16,
+      "qiskit_ops": {
+        "cp": 144,
+        "u": 64
+      },
+      "pytket_ops": {
+        "H": 64,
+        "CU1": 144
+      },
+      "two_qubit_gates": 144,
+      "qiskit_depth": 37,
+      "pytket_depth": 37,
+      "passed": true
+    },
+    {
+      "variant": "pytket_dqc_exact",
+      "source_transpiler": "pytket",
+      "num_qubits": 16,
+      "qiskit_ops": {
+        "cp": 144,
+        "u": 64
+      },
+      "pytket_ops": {
+        "H": 64,
+        "CU1": 144
+      },
+      "two_qubit_gates": 144,
+      "qiskit_depth": 37,
+      "pytket_depth": 37,
+      "passed": true
+    },
+    {
+      "variant": "qiskit_opt1_fwd",
+      "source_transpiler": "qiskit",
+      "num_qubits": 24,
+      "qiskit_ops": {
+        "cp": 312,
+        "u": 96
+      },
+      "pytket_ops": {
+        "H": 96,
+        "CU1": 312
+      },
+      "two_qubit_gates": 312,
+      "qiskit_depth": 53,
+      "pytket_depth": 53,
+      "passed": true
+    },
+    {
+      "variant": "qiskit_opt1_rev",
+      "source_transpiler": "qiskit",
+      "num_qubits": 24,
+      "qiskit_ops": {
+        "cp": 312,
+        "u": 95
+      },
+      "pytket_ops": {
+        "H": 94,
+        "CU1": 312
+      },
+      "two_qubit_gates": 312,
+      "qiskit_depth": 53,
+      "pytket_depth": 53,
+      "passed": true
+    },
+    {
+      "variant": "qiskit_opt3_no_elide",
+      "source_transpiler": "qiskit",
+      "num_qubits": 24,
+      "qiskit_ops": {
+        "cp": 312,
+        "u": 96
+      },
+      "pytket_ops": {
+        "H": 96,
+        "CU1": 312
+      },
+      "two_qubit_gates": 312,
+      "qiskit_depth": 53,
+      "pytket_depth": 53,
+      "passed": true
+    },
+    {
+      "variant": "pytket_dqc_exact",
+      "source_transpiler": "pytket",
+      "num_qubits": 24,
+      "qiskit_ops": {
+        "cp": 312,
+        "u": 96
+      },
+      "pytket_ops": {
+        "H": 96,
+        "CU1": 312
+      },
+      "two_qubit_gates": 312,
+      "qiskit_depth": 53,
+      "pytket_depth": 53,
+      "passed": true
+    },
+    {
+      "variant": "qiskit_opt1_fwd",
+      "source_transpiler": "qiskit",
+      "num_qubits": 32,
+      "qiskit_ops": {
+        "cp": 544,
+        "u": 128
+      },
+      "pytket_ops": {
+        "H": 128,
+        "CU1": 544
+      },
+      "two_qubit_gates": 544,
+      "qiskit_depth": 69,
+      "pytket_depth": 69,
+      "passed": true
+    },
+    {
+      "variant": "qiskit_opt1_rev",
+      "source_transpiler": "qiskit",
+      "num_qubits": 32,
+      "qiskit_ops": {
+        "cp": 544,
+        "u": 127
+      },
+      "pytket_ops": {
+        "H": 126,
+        "CU1": 544
+      },
+      "two_qubit_gates": 544,
+      "qiskit_depth": 69,
+      "pytket_depth": 69,
+      "passed": true
+    },
+    {
+      "variant": "qiskit_opt3_no_elide",
+      "source_transpiler": "qiskit",
+      "num_qubits": 32,
+      "qiskit_ops": {
+        "cp": 544,
+        "u": 128
+      },
+      "pytket_ops": {
+        "H": 128,
+        "CU1": 544
+      },
+      "two_qubit_gates": 544,
+      "qiskit_depth": 69,
+      "pytket_depth": 69,
+      "passed": true
+    },
+    {
+      "variant": "pytket_dqc_exact",
+      "source_transpiler": "pytket",
+      "num_qubits": 32,
+      "qiskit_ops": {
+        "cp": 544,
+        "u": 128
+      },
+      "pytket_ops": {
+        "H": 128,
+        "CU1": 544
+      },
+      "two_qubit_gates": 544,
+      "qiskit_depth": 69,
+      "pytket_depth": 69,
+      "passed": true
+    },
+    {
+      "variant": "qiskit_opt1_fwd",
+      "source_transpiler": "qiskit",
+      "num_qubits": 40,
+      "qiskit_ops": {
+        "cp": 840,
+        "u": 160
+      },
+      "pytket_ops": {
+        "H": 160,
+        "CU1": 840
+      },
+      "two_qubit_gates": 840,
+      "qiskit_depth": 85,
+      "pytket_depth": 85,
+      "passed": true
+    },
+    {
+      "variant": "qiskit_opt1_rev",
+      "source_transpiler": "qiskit",
+      "num_qubits": 40,
+      "qiskit_ops": {
+        "cp": 840,
+        "u": 159
+      },
+      "pytket_ops": {
+        "H": 158,
+        "CU1": 840
+      },
+      "two_qubit_gates": 840,
+      "qiskit_depth": 85,
+      "pytket_depth": 85,
+      "passed": true
+    },
+    {
+      "variant": "qiskit_opt3_no_elide",
+      "source_transpiler": "qiskit",
+      "num_qubits": 40,
+      "qiskit_ops": {
+        "cp": 840,
+        "u": 160
+      },
+      "pytket_ops": {
+        "H": 160,
+        "CU1": 840
+      },
+      "two_qubit_gates": 840,
+      "qiskit_depth": 85,
+      "pytket_depth": 85,
+      "passed": true
+    },
+    {
+      "variant": "pytket_dqc_exact",
+      "source_transpiler": "pytket",
+      "num_qubits": 40,
+      "qiskit_ops": {
+        "cp": 840,
+        "u": 160
+      },
+      "pytket_ops": {
+        "H": 160,
+        "CU1": 840
+      },
+      "two_qubit_gates": 840,
+      "qiskit_depth": 85,
+      "pytket_depth": 85,
+      "passed": true
+    },
+    {
+      "variant": "qiskit_opt1_fwd",
+      "source_transpiler": "qiskit",
+      "num_qubits": 48,
+      "qiskit_ops": {
+        "cp": 1200,
+        "u": 192
+      },
+      "pytket_ops": {
+        "H": 192,
+        "CU1": 1200
+      },
+      "two_qubit_gates": 1200,
+      "qiskit_depth": 101,
+      "pytket_depth": 101,
+      "passed": true
+    },
+    {
+      "variant": "qiskit_opt1_rev",
+      "source_transpiler": "qiskit",
+      "num_qubits": 48,
+      "qiskit_ops": {
+        "cp": 1200,
+        "u": 191
+      },
+      "pytket_ops": {
+        "H": 190,
+        "CU1": 1200
+      },
+      "two_qubit_gates": 1200,
+      "qiskit_depth": 101,
+      "pytket_depth": 101,
+      "passed": true
+    },
+    {
+      "variant": "qiskit_opt3_no_elide",
+      "source_transpiler": "qiskit",
+      "num_qubits": 48,
+      "qiskit_ops": {
+        "cp": 1200,
+        "u": 192
+      },
+      "pytket_ops": {
+        "H": 192,
+        "CU1": 1200
+      },
+      "two_qubit_gates": 1200,
+      "qiskit_depth": 101,
+      "pytket_depth": 101,
+      "passed": true
+    },
+    {
+      "variant": "pytket_dqc_exact",
+      "source_transpiler": "pytket",
+      "num_qubits": 48,
+      "qiskit_ops": {
+        "cp": 1200,
+        "u": 192
+      },
+      "pytket_ops": {
+        "H": 192,
+        "CU1": 1200
+      },
+      "two_qubit_gates": 1200,
+      "qiskit_depth": 101,
+      "pytket_depth": 101,
+      "passed": true
+    }
+  ],
+  "unitary_checks": [
+    {
+      "num_qubits": 4,
+      "variant": "qiskit_opt1_fwd",
+      "qiskit_fidelity": 0.9999999999999998,
+      "pytket_fidelity": 1.0000000000000013,
+      "passed": true
+    },
+    {
+      "num_qubits": 4,
+      "variant": "qiskit_opt1_rev",
+      "qiskit_fidelity": 0.9999999999999999,
+      "pytket_fidelity": 1.000000000000001,
+      "passed": true
+    },
+    {
+      "num_qubits": 4,
+      "variant": "qiskit_opt3_no_elide",
+      "qiskit_fidelity": 0.9999999999999998,
+      "pytket_fidelity": 1.0000000000000013,
+      "passed": true
+    },
+    {
+      "num_qubits": 4,
+      "variant": "pytket_dqc_exact",
+      "qiskit_fidelity": 0.9999999999999998,
+      "pytket_fidelity": 1.0000000000000009,
+      "passed": true
+    },
+    {
+      "num_qubits": 6,
+      "variant": "qiskit_opt1_fwd",
+      "qiskit_fidelity": 0.9999999999999998,
+      "pytket_fidelity": 1.0000000000000018,
+      "passed": true
+    },
+    {
+      "num_qubits": 6,
+      "variant": "qiskit_opt1_rev",
+      "qiskit_fidelity": 1.0,
+      "pytket_fidelity": 1.0000000000000018,
+      "passed": true
+    },
+    {
+      "num_qubits": 6,
+      "variant": "qiskit_opt3_no_elide",
+      "qiskit_fidelity": 0.9999999999999998,
+      "pytket_fidelity": 1.0000000000000018,
+      "passed": true
+    },
+    {
+      "num_qubits": 6,
+      "variant": "pytket_dqc_exact",
+      "qiskit_fidelity": 0.9999999999999999,
+      "pytket_fidelity": 1.0000000000000018,
+      "passed": true
+    },
+    {
+      "num_qubits": 8,
+      "variant": "qiskit_opt1_fwd",
+      "qiskit_fidelity": 0.9999999999999998,
+      "pytket_fidelity": 1.000000000000003,
+      "passed": true
+    },
+    {
+      "num_qubits": 8,
+      "variant": "qiskit_opt1_rev",
+      "qiskit_fidelity": 0.9999999999999998,
+      "pytket_fidelity": 1.0000000000000029,
+      "passed": true
+    },
+    {
+      "num_qubits": 8,
+      "variant": "qiskit_opt3_no_elide",
+      "qiskit_fidelity": 0.9999999999999998,
+      "pytket_fidelity": 1.000000000000003,
+      "passed": true
+    },
+    {
+      "num_qubits": 8,
+      "variant": "pytket_dqc_exact",
+      "qiskit_fidelity": 0.9999999999999998,
+      "pytket_fidelity": 1.000000000000003,
+      "passed": true
+    }
+  ]
+}
