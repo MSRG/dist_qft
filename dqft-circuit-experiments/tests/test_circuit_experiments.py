@@ -1,5 +1,5 @@
 """
-Verification tests for the Q-DICE adapter and unified reproduction pipeline.
+Verification tests for the distributed QFT circuit experiments and Q-DICE adapter.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from dqft.qdice_adapter import (  # noqa: E402
     slice_brisbane_backend,
     wrap_qiskit_backend,
 )
-from reproduce_figure_experiments import build_transpiled_compute_uncompute_batch  # noqa: E402
+from run_circuit_experiments import build_transpiled_compute_uncompute_batch  # noqa: E402
 
 
 def test_qdice_brisbane_slicing():

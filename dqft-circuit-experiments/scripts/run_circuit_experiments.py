@@ -1,8 +1,9 @@
 """
-Reproduce the Section VIII hardware experiments (Figures 15-19) from
+Run distributed QFT circuit experiments (Figures 15-19) from
 Vernec, Silver, & Jacobsen, "Towards an Optimally Distributed Quantum Fourier
-Transform Circuit" (arXiv:2606.18494v2) using the Q-DICE emulator
-(Silver, Vernec, & Jacobsen, arXiv:2606.11340).
+Transform Circuit" (arXiv:2606.18494v2) using the Q-DICE framework
+(Silver, Vernec, & Jacobsen, arXiv:2606.11340), supporting both simulated and
+hardware-targeted backends.
 
 Uses Q-DICE for:
   1. QPU slicing (`qdice.slice_qpu`) of 127-qubit IBM FakeBrisbane into virtual
@@ -12,10 +13,10 @@ Uses Q-DICE for:
   3. Nonlocal interconnect noise (`qdice.noise_models` + `qdice.reference_parameters`)
      injected on `(66, 73)` on top of FakeBrisbane's calibrated intra-QPU noise.
 
-Run from dqft-hardware-backend/ with:
-    python scripts/reproduce_figure_experiments.py
-    python scripts/reproduce_figure_experiments.py --regimes Chou_et_al Main_et_al
-    python scripts/reproduce_figure_experiments.py --link-regime none
+Run from dqft-circuit-experiments/ with:
+    python scripts/run_circuit_experiments.py
+    python scripts/run_circuit_experiments.py --regimes Chou_et_al Main_et_al
+    python scripts/run_circuit_experiments.py --link-regime none
 """
 
 from __future__ import annotations
@@ -128,7 +129,7 @@ def build_transpiled_compute_uncompute_batch(
     return circuits
 
 
-def run_qdice_method_sweep(
+def run_circuit_method_sweep(
     method: str,
     monolithic_qpu,
     simulator: AerSimulator,
@@ -145,7 +146,7 @@ def run_qdice_method_sweep(
     records: dict[str, dict] = {}
     captured_circuit = None
 
-    print(f"\n=== Q-DICE sweep [{regime_label}]: {method} (shots={shots}, stop<{stop_threshold}%) ===", flush=True)
+    print(f"\n=== Running circuit experiment sweep [{regime_label}]: {method} (shots={shots}, stop<{stop_threshold}%) ===", flush=True)
     for n in range(1, max_qubits + 1):
         t0 = time.perf_counter()
         device_size = (n + 1) // 2
@@ -250,7 +251,7 @@ def generate_figures(
         plot_fidelity_vs_size(
             {int(k): v["avg_fidelity_pct"] for k, v in gp.items()},
             title=f"Distributed QFT Fidelities\n({label})",
-            save_path=output_dir / "fig16_qdice_gate_packed_fidelity.png",
+            save_path=output_dir / "fig16_gate_packed_fidelity.png",
             show=show,
         )
 
@@ -343,7 +344,7 @@ def generate_regime_comparison_figure(
     ax2.grid(True, alpha=0.4)
     ax2.legend(fontsize=8, loc="upper right")
 
-    fig.suptitle("Q-DICE Distributed QFT Emulation on Sliced IBM FakeBrisbane", fontsize=13, fontweight="bold", y=1.01)
+    fig.suptitle("Distributed QFT Circuit Experiments Across Link Regimes", fontsize=13, fontweight="bold", y=1.01)
     plt.tight_layout()
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, dpi=200, bbox_inches="tight")
@@ -361,7 +362,7 @@ def main():
     parser.add_argument("--stop-threshold", type=float, default=1.0)
     parser.add_argument("--max-qubits", type=int, default=12)
     parser.add_argument("--seed", type=int, default=123456789)
-    parser.add_argument("--output-dir", type=Path, default=_REPO_ROOT / "results" / "qdice_figures")
+    parser.add_argument("--output-dir", type=Path, default=_REPO_ROOT / "results" / "circuit_experiments")
     parser.add_argument("--plot-only", type=Path, default=None)
     parser.add_argument("--show", action="store_true")
     args = parser.parse_args()
@@ -390,12 +391,12 @@ def main():
         sim.set_options(max_parallel_threads=n_threads, max_parallel_experiments=n_threads, max_parallel_shots=1)
 
         label = _REGIME_LABELS.get(regime, regime)
-        gp_rec, captured = run_qdice_method_sweep(
+        gp_rec, captured = run_circuit_method_sweep(
             "gate_packed", monolithic_qpu, sim, regime_label=label,
             shots=args.shots, num_trials=args.num_trials, stop_threshold=args.stop_threshold,
             max_qubits=args.max_qubits, seed=args.seed, capture_layout_n=4,
         )
-        nv_rec, _ = run_qdice_method_sweep(
+        nv_rec, _ = run_circuit_method_sweep(
             "naive", monolithic_qpu, sim, regime_label=label,
             shots=args.shots, num_trials=args.num_trials, stop_threshold=args.stop_threshold,
             max_qubits=args.max_qubits, seed=args.seed, capture_layout_n=None,
@@ -418,14 +419,14 @@ def main():
         }
         target_dir = args.output_dir / regime.lower() if len(regimes) > 1 else args.output_dir
         target_dir.mkdir(parents=True, exist_ok=True)
-        with open(target_dir / "qdice_results.json", "w") as f:
+        with open(target_dir / "circuit_experiment_results.json", "w") as f:
             json.dump(data, f, indent=2)
         generate_figures(data, target_dir, captured_layout_circuit=captured, backend=backend, show=args.show)
         all_results[regime] = data
 
     if len(regimes) > 1:
         generate_regime_comparison_figure(
-            all_results, args.output_dir / "fig_qdice_regime_comparison.png", show=args.show
+            all_results, args.output_dir / "fig_regime_comparison.png", show=args.show
         )
 
 

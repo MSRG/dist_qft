@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "dqft"
 version = "0.1.0"
-description = "Distributed Quantum Fourier Transform circuits and IBM Quantum hardware benchmarking"
+description = "Distributed Quantum Fourier Transform circuit experiments (simulation and hardware)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

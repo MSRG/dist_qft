@@ -15,9 +15,12 @@ import argparse
 import sys
 from pathlib import Path
 
-_SRC_DIR = Path(__file__).resolve().parent.parent / "src"
+_SCRIPTS_DIR = Path(__file__).resolve().parent
+_SRC_DIR = _SCRIPTS_DIR.parent / "src"
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
+if str(_SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_DIR))
 
 from dqft import generate_default_benchmark_suite, qft_circuit_dist  # noqa: E402
 from dqft.hardware import get_runtime_service, get_sampler, submit_circuits  # noqa: E402
@@ -27,7 +30,7 @@ from dqft.qdice_adapter import (  # noqa: E402
     slice_brisbane_backend,
     wrap_qiskit_backend,
 )
-from reproduce_figure_experiments import build_transpiled_compute_uncompute_batch  # noqa: E402
+from run_circuit_experiments import build_transpiled_compute_uncompute_batch  # noqa: E402
 
 
 def build_all_circuits(backend, size_order=(1, 7, 6, 5, 4, 3, 2), num_trials=20, seed=123456789):

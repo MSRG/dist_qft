@@ -1,6 +1,6 @@
-# Distributed QFT Hardware Backend (Q-DICE)
+# Distributed QFT Circuit Experiments (Q-DICE)
 
-Implementation, Q-DICE emulation, and IBM Quantum hardware benchmarking of a
+Implementation, Q-DICE emulation, and benchmarking (simulation and quantum hardware) of a
 **distributed Quantum Fourier Transform (QFT)** spanning multiple devices with
 no direct qubit coupling between them. Cross-device controlled-phase rotations
 are implemented via cat-entangler / cat-disentangler gate teleportation gadgets
@@ -8,7 +8,7 @@ over shared entangled ("e-bit") pairs (Vernec, Silver, & Jacobsen,
 arXiv:2606.18494v2).
 
 Distributed QPU slicing, boundary-aware layout mapping, and nonlocal
-interconnect noise modeling are powered by the **Q-DICE** emulator
+interconnect noise modeling are powered by the **Q-DICE** framework
 (`qdice-emulator`, Silver, Vernec, & Jacobsen, arXiv:2606.11340).
 
 ## Repository layout
@@ -29,14 +29,14 @@ scripts/
 ├── run_layout_experiment.py         # Q-DICE slicing & layout search demo
 ├── submit_hardware_job.py           # map via Q-DICE & submit to real hardware
 ├── analyze_hardware_results.py      # fetch a job's results & compute fidelity
-└── reproduce_figure_experiments.py  # reproduce paper Figs. 15-19 via Q-DICE emulator
+└── run_circuit_experiments.py       # run distributed QFT circuit experiments (Figs. 15-19)
 
 results/
-└── qdice_figures/                   # Q-DICE reproduction results & Figs. 15-19
+└── circuit_experiments/             # circuit experiment results & Figs. 15-19
 
 tests/
-├── test_circuits.py        # structural & noiseless smoke tests
-└── test_qdice_emulator.py  # Q-DICE slicing, mapping, and link-noise tests
+├── test_circuits.py                 # structural & noiseless smoke tests
+└── test_circuit_experiments.py      # circuit experiment slicing, mapping, and link-noise tests
 ```
 
 ## Setup
@@ -59,7 +59,7 @@ For real IBM Quantum hardware submission (`submit_hardware_job.py` /
 python scripts/demo_ebit_pairs.py
 python scripts/demo_distributed_qft.py
 python scripts/run_layout_experiment.py --no-draw
-python scripts/reproduce_figure_experiments.py --regimes Chou_et_al Main_et_al
+python scripts/run_circuit_experiments.py --regimes Chou_et_al Main_et_al
 
 # Requires IBM Quantum credentials:
 python scripts/submit_hardware_job.py --backend ibm_brisbane --shots 200
@@ -78,7 +78,7 @@ python scripts/analyze_hardware_results.py --job-id <job-id-from-above>
    slices virtual QPUs via `qdice.slice_qpu()`, maps circuits via
    `qdice.distributed_aware_mapping()`, and merges calibrated intra-QPU noise
    with Q-DICE's Hamiltonian- or entanglement-mediated nonlocal link channels.
-4. **`reproduce_figure_experiments.py`** — sweeps QFT size $n = 1, 2, \dots$
+4. **`run_circuit_experiments.py`** — sweeps QFT size $n = 1, 2, \dots$
    until average fidelity drops below 1% and generates Figures 15–19 plus a
    cross-regime comparison plot.
 5. **`hardware.py` / `analysis.py`** — submit Q-DICE-mapped circuits to real
@@ -90,7 +90,7 @@ The upstream `qdice-emulator` package (`MSRG/Q-DICE`) focuses on core slicing,
 nonlocal link Kraus channels, and boundary-aware mapping, intentionally leaving
 vendor SDK integration as an extension point. To reproduce the IBM Brisbane
 hardware experiments faithfully, `qdice_adapter.py` and
-`reproduce_figure_experiments.py` introduce five specific extensions/divergences:
+`run_circuit_experiments.py` introduce five specific extensions/divergences:
 
 1. **Qiskit `FakeBrisbane` ingestion & compact 3-way slicing (`slice_brisbane_backend`)**
    - Upstream Q-DICE provides a framework-agnostic `QPUBackend` dataclass with
@@ -115,7 +115,7 @@ hardware experiments faithfully, `qdice_adapter.py` and
      single-qubit, two-qubit, reset, and readout noise inside each virtual QPU,
      and replaces only the on-chip `ecr` error on the bridge `(66, 73)` with
      Q-DICE's `hamiltonian_link_kraus()` or `entanglement_link_kraus()` channel.
-     Pass `--link-only` to `reproduce_figure_experiments.py` to disable local
+     Pass `--link-only` to `run_circuit_experiments.py` to disable local
      noise and delegate directly to `qdice.build_density_matrix_noise_model()`.
 
 3. **Bidirectional `ecr` noise registration (`build_brisbane_base_noise_model`)**
@@ -134,7 +134,7 @@ hardware experiments faithfully, `qdice_adapter.py` and
 4. **Monte Carlo statevector simulation instead of `density_matrix`**
    - Upstream Q-DICE's examples use `AerSimulator(method="density_matrix")`.
      Because our circuits sit on the 127-qubit `FakeBrisbane` register and sweep
-     up to $2^{11} = 2048$ circuits × 200 shots, `reproduce_figure_experiments.py`
+     up to $2^{11} = 2048$ circuits × 200 shots, `run_circuit_experiments.py`
      runs `AerSimulator(method="statevector", noise_model=...)`, which prunes
      unused qubits and samples Monte Carlo trajectories of the same Kraus
      channels.
@@ -153,5 +153,5 @@ hardware experiments faithfully, `qdice_adapter.py` and
      bridge SWAPs; at $n \ge 10$ (`gate_packed`), SABRE still inserts
      cross-bridge SWAPs (e.g., 15 vs. 5 bridge `ecr` gates at $n=10$), so
      `map_dqft_circuit()` falls back to minimum `(nonlocal_2q_gates, depth)` and
-     logs the exact bridge gate count in `qdice_results.json`.
+     logs the exact bridge gate count in `circuit_experiment_results.json`.
 
