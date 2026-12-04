@@ -1,22 +1,21 @@
 """
-Reproduce the Section VIII implementation experiments (Figures 15-19) from
+Reproduce the Section VIII hardware experiments (Figures 15-19) from
 Vernec, Silver, & Jacobsen, "Towards an Optimally Distributed Quantum Fourier
-Transform Circuit" (arXiv:2606.18494v2), running all circuits on Qiskit's
-noisy AerSimulator calibrated to the IBM Brisbane backend instead of real
-IBM Quantum hardware.
+Transform Circuit" (arXiv:2606.18494v2) using the Q-DICE emulator
+(Silver, Vernec, & Jacobsen, arXiv:2606.11340).
 
-Figures generated (Figure 20, IBM QPU wall-clock runtime, is skipped):
-  - fig15_layout.png:                     Virtual 2-QPU layout on FakeBrisbane (n=4).
-  - fig16_simulated_gate_packed_fidelity: Average fidelity vs. QFT size (gate-packed).
-  - fig17_naive_vs_gate_packed_fidelity:  Average fidelity vs. QFT size (naive vs. gate-packed).
-  - fig18_4qubit_input_fidelities:        Per-input fidelity & 1-sigma error bars (n=4, gate-packed).
-  - fig19_middle_input_fidelity:          Single-input |2^(n-1)> fidelity & 1-sigma error bars.
-
-Each method sweeps QFT size n = 1, 2, ... and stops as soon as its average
-fidelity falls below `--stop-threshold` (default 1.0%), matching the paper.
+Uses Q-DICE for:
+  1. QPU slicing (`qdice.slice_qpu`) of 127-qubit IBM FakeBrisbane into virtual
+     QPUs (`dev0`, `dev1`) linked solely by `(66, 73)`.
+  2. Boundary-aware circuit mapping (`qdice.distributed_aware_mapping`) with
+     pinned communication ports `(66, 73)`.
+  3. Nonlocal interconnect noise (`qdice.noise_models` + `qdice.reference_parameters`)
+     injected on `(66, 73)` on top of FakeBrisbane's calibrated intra-QPU noise.
 
 Run from dqft-hardware-backend/ with:
     python scripts/reproduce_figure_experiments.py
+    python scripts/reproduce_figure_experiments.py --regimes Chou_et_al Main_et_al
+    python scripts/reproduce_figure_experiments.py --link-regime none
 """
 
 from __future__ import annotations
@@ -31,22 +30,21 @@ from pathlib import Path
 
 import matplotlib
 
-# Ensure headless figure generation works when --show is not passed.
 if "--show" not in sys.argv:
     matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 from qiskit import ClassicalRegister, QuantumCircuit
-from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
 from qiskit.visualization import plot_circuit_layout
 from qiskit_aer import AerSimulator
 from qiskit_ibm_runtime.fake_provider import FakeBrisbane
 
-# Allow running directly without requiring an editable install of `dqft`.
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 _SRC_DIR = _REPO_ROOT / "src"
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
+
+from qdice.reference_parameters import REFERENCE_NOISE_PARAMETERS  # noqa: E402
 
 from dqft import (  # noqa: E402
     generate_compute_uncompute_circuits,
@@ -54,82 +52,68 @@ from dqft import (  # noqa: E402
     qft_circuit_dist_naive,
 )
 from dqft.analysis import clean_counts  # noqa: E402
-from dqft.layout import (  # noqa: E402
-    build_disconnected_coupling_map,
-    map_layout_to_circuit,
-    run_random_layout_experiments,
-)
 from dqft.plotting import (  # noqa: E402
     plot_fidelity_method_comparison,
     plot_fidelity_vs_inputs,
     plot_fidelity_vs_size,
     plot_fidelity_vs_size_with_error,
 )
-
-# Virtual 2-QPU cut on IBM Brisbane (127-qubit Eagle r3):
-# severing (58, 71), (62, 72), and (70, 74) leaves (66, 73) as the sole
-# communication bridge between the top half (dev0) and bottom half (dev1).
-_BRISBANE_DEV_A = {58, 62, 70}
-_BRISBANE_DEV_B = {71, 72, 74}
+from dqft.qdice_adapter import (  # noqa: E402
+    build_brisbane_base_noise_model,
+    build_qdice_noise_model,
+    expected_ebit_count,
+    map_dqft_circuit,
+    slice_brisbane_backend,
+    wrap_qiskit_backend,
+)
 
 _QFT_BUILDERS = {
     "gate_packed": qft_circuit_dist,
     "naive": qft_circuit_dist_naive,
 }
 
+_REGIME_LABELS = {
+    "Chou_et_al": "Q-DICE Hamiltonian (Chou et al.)",
+    "Yan_et_al": "Q-DICE Hamiltonian (Yan et al.)",
+    "IBM_Marrakesh_Calibration": "Q-DICE Hamiltonian (IBM Marrakesh)",
+    "Main_et_al": "Q-DICE Entanglement (Main et al., p=0.14)",
+    "Tsujimoto_et_al": "Q-DICE Entanglement (Tsujimoto et al., p=0.16)",
+    "Pompili_et_al": "Q-DICE Entanglement (Pompili et al., p=0.20)",
+    "Iuliano_et_al": "Q-DICE Entanglement (Iuliano et al., p=0.235)",
+    "none": "Q-DICE Sliced FakeBrisbane (On-Chip Link)",
+}
+
 
 def _binomial_std_percent(fidelity_pct: float, shots: int) -> float:
-    """1-sigma standard deviation (in %) of a binomial proportion over `shots`."""
     p = fidelity_pct / 100.0
     return 100.0 * math.sqrt(p * (1.0 - p) / shots) if shots > 0 else 0.0
 
 
-def _build_transpiled_compute_uncompute_batch(
+def build_transpiled_compute_uncompute_batch(
     n_qubits: int,
     tdist_qft: QuantumCircuit,
 ) -> list[QuantumCircuit]:
-    """
-    Build all 2**n_qubits transpiled compute-uncompute circuits directly from a
-    single already-transpiled `tdist_qft` core.
-
-    Because `benchmarks.py` places barriers around `qft_circuit_dist`, every
-    input x in {0 .. 2**n - 1} shares the exact same routed/transpiled dQFT
-    core and differs only by local single-qubit native gates on the data qubits:
-      - Input prep on initial physical qubits: `x` for each 1-bit of x.
-      - Analytic inverse QFT on final physical qubits:
-          `rz(-angle); h` == `rz(-angle + pi/2); sx; rz(pi/2)` (Eagle r3 basis).
-      - Final measurement into the `meas` classical register.
-    """
-    init_layout = tdist_qft.layout.initial_index_layout(filter_ancillas=True)
-    final_layout = tdist_qft.layout.final_index_layout(filter_ancillas=True)
-    # First n_qubits logical qubits are the data qubits (dev0, dev1, ...).
-    phys_in = init_layout[:n_qubits]
-    phys_out = final_layout[:n_qubits]
-
+    """Build all 2**n_qubits Eagle-native compute-uncompute circuits from one mapped core."""
+    phys_in = tdist_qft.layout.initial_index_layout(filter_ancillas=True)[:n_qubits]
+    phys_out = tdist_qft.layout.final_index_layout(filter_ancillas=True)[:n_qubits]
     num_phys = tdist_qft.num_qubits
-    cl_comm_reg = tdist_qft.cregs[0]
-    qft_ops = list(tdist_qft.data)
+    cl_comm = tdist_qft.cregs[0]
 
-    # Pre-construct the shared middle+register template once.
     circuits: list[QuantumCircuit] = []
     for x in range(2 ** n_qubits):
         qc = QuantumCircuit(num_phys)
-        qc.add_register(ClassicalRegister(len(cl_comm_reg), cl_comm_reg.name))
+        qc.add_register(ClassicalRegister(len(cl_comm), cl_comm.name))
         meas_reg = ClassicalRegister(n_qubits, "meas")
         qc.add_register(meas_reg)
 
-        # 1. Basis state preparation |x> on initial physical data qubits.
         for i in range(n_qubits):
             if (x >> (n_qubits - 1 - i)) & 1:
                 qc.x(phys_in[i])
         qc.barrier(phys_in)
 
-        # 2. Transpiled distributed QFT core (reuses the exact physical gates).
         qc.compose(tdist_qft, qubits=range(num_phys), clbits=[0], inplace=True)
         qc.barrier(phys_out)
 
-        # 3. Analytic inverse QFT rotations in Eagle r3 native gates:
-        #    H * Rz(-angle) == Rz(pi/2) * SX * Rz(pi/2 - angle) up to global phase.
         for i, j in zip(range(n_qubits), range(n_qubits - 1, -1, -1)):
             angle = math.pi * x / (2 ** j)
             q = phys_out[i]
@@ -138,21 +122,18 @@ def _build_transpiled_compute_uncompute_batch(
             qc.rz(math.pi / 2.0, q)
         qc.barrier(phys_out)
 
-        # 4. Measure data qubits into `meas`.
         for i in range(n_qubits):
             qc.measure(phys_out[i], meas_reg[i])
-
         circuits.append(qc)
-
     return circuits
 
 
-def run_method_sweep(
+def run_qdice_method_sweep(
     method: str,
-    backend,
+    monolithic_qpu,
     simulator: AerSimulator,
-    cloned_map,
     *,
+    regime_label: str,
     shots: int = 200,
     num_trials: int = 20,
     stop_threshold: float = 1.0,
@@ -160,111 +141,86 @@ def run_method_sweep(
     seed: int = 123456789,
     capture_layout_n: int | None = 4,
 ):
-    """
-    Sweep QFT size n = 1, 2, ... for `method` ("gate_packed" or "naive")
-    until average fidelity drops below `stop_threshold` (%) or `max_qubits`
-    is reached.
-
-    Returns:
-        Tuple `(records, captured_transpiled_qft)` where `records` maps
-        str(n) -> metrics dict and `captured_transpiled_qft` is the transpiled
-        dQFT circuit for `capture_layout_n` (for Figure 15), or None.
-    """
     builder = _QFT_BUILDERS[method]
     records: dict[str, dict] = {}
     captured_circuit = None
 
-    print(f"\n=== Running simulated sweep: {method} (shots={shots}, stop<{stop_threshold}%) ===", flush=True)
+    print(f"\n=== Q-DICE sweep [{regime_label}]: {method} (shots={shots}, stop<{stop_threshold}%) ===", flush=True)
     for n in range(1, max_qubits + 1):
         t0 = time.perf_counter()
         device_size = (n + 1) // 2
-
-        dist_qft = builder(n, n_devices=2, device_size=device_size)
-        layout_depths, best_layout = run_random_layout_experiments(
-            dist_qft, backend, cloned_map, num_trials=num_trials, seed=seed
-        )
-        best_depth = min(layout_depths.values())
-
-        pm_core = generate_preset_pass_manager(
-            optimization_level=3,
-            backend=backend,
-            coupling_map=cloned_map,
-            initial_layout=best_layout,
-            seed_transpiler=seed,
-        )
-        tdist_qft = pm_core.run(dist_qft)
-
-        if capture_layout_n is not None and n == capture_layout_n:
-            captured_circuit = tdist_qft
+        exp_ebits = expected_ebit_count(n, device_size, method)
 
         if n == 1:
-            bench_circuits = generate_compute_uncompute_circuits(
-                n, n_devices=2, device_size=device_size, method=method
+            bench = generate_compute_uncompute_circuits(n, 2, device_size, method=method)
+            sliced = slice_brisbane_backend(bench[0].num_qubits, monolithic=monolithic_qpu)
+            core_map, audit = map_dqft_circuit(
+                builder(n, 2, device_size), sliced, expected_ebits=0, num_trials=num_trials, seed=seed
             )
-            initial_layout_list = map_layout_to_circuit(best_layout, dist_qft, bench_circuits[0])
-            pm_final = generate_preset_pass_manager(
-                optimization_level=3,
-                backend=backend,
-                coupling_map=cloned_map,
-                initial_layout=initial_layout_list,
-                seed_transpiler=seed,
-            )
-            transpiled_circuits = [pm_final.run(qc) for qc in bench_circuits]
+            best_depth, qdice_layout = core_map.depth, {str(k): v for k, v in core_map.layout.items()}
+            transpiled = [
+                map_dqft_circuit(qc, sliced, expected_ebits=0, num_trials=1, seed=seed + idx)[0].circuit
+                for idx, qc in enumerate(bench)
+            ]
         else:
-            transpiled_circuits = _build_transpiled_compute_uncompute_batch(n, tdist_qft)
+            dist_qft = builder(n, 2, device_size)
+            sliced = slice_brisbane_backend(dist_qft.num_qubits, monolithic=monolithic_qpu)
+            mapped, audit = map_dqft_circuit(
+                dist_qft, sliced, expected_ebits=exp_ebits, num_trials=num_trials, seed=seed
+            )
+            best_depth, qdice_layout = mapped.depth, {str(k): v for k, v in mapped.layout.items()}
+            if capture_layout_n is not None and n == capture_layout_n:
+                captured_circuit = mapped.circuit
+            transpiled = build_transpiled_compute_uncompute_batch(n, mapped.circuit)
 
-        # Run in parallel batches across available CPU cores.
-        chunk_size = 128
-        per_input_fidelities: list[float] = []
+        per_input_fids: list[float] = []
         per_input_stds: list[float] = []
         ideal_key = "0" * n
 
-        for start in range(0, len(transpiled_circuits), chunk_size):
-            batch = transpiled_circuits[start : start + chunk_size]
-            job_result = simulator.run(
-                batch, shots=shots, seed_simulator=seed + n * 1000 + start
-            ).result()
+        for start in range(0, len(transpiled), 128):
+            batch = transpiled[start : start + 128]
+            res = simulator.run(batch, shots=shots, seed_simulator=seed + n * 1000 + start).result()
             for idx in range(len(batch)):
-                cleaned = clean_counts(job_result.get_counts(idx))
+                cleaned = clean_counts(res.get_counts(idx))
                 total = sum(cleaned.values())
                 fid = (cleaned.get(ideal_key, 0) / total) * 100.0 if total else 0.0
-                per_input_fidelities.append(round(fid, 4))
+                per_input_fids.append(round(fid, 4))
                 per_input_stds.append(round(_binomial_std_percent(fid, total), 4))
 
-        avg_fidelity = sum(per_input_fidelities) / len(per_input_fidelities)
-        middle_idx = 2 ** (n - 1)
-        mid_fid = per_input_fidelities[middle_idx]
-        mid_std = per_input_stds[middle_idx]
+        avg_fid = sum(per_input_fids) / len(per_input_fids)
+        mid_idx = 2 ** (n - 1)
         elapsed = time.perf_counter() - t0
 
         records[str(n)] = {
             "n_qubits": n,
             "device_size": device_size,
-            "num_circuits": len(transpiled_circuits),
+            "num_circuits": len(transpiled),
             "shots_per_circuit": shots,
+            "expected_ebits": exp_ebits,
+            "nonlocal_2q_gates": audit["nonlocal_2q_gates"],
+            "local_2q_gates": audit["local_2q_gates"],
+            "illegal_cross_boundary_gates": audit["illegal_cross_boundary_gates"],
+            "rejected_bridge_swap_trials": audit["rejected_bridge_swap_trials"],
             "best_dist_qft_depth": best_depth,
-            "avg_fidelity_pct": round(avg_fidelity, 4),
-            "middle_input": middle_idx,
-            "middle_input_fidelity_pct": mid_fid,
-            "middle_input_std_pct": mid_std,
-            "per_input_fidelities_pct": per_input_fidelities,
+            "qdice_layout": qdice_layout,
+            "avg_fidelity_pct": round(avg_fid, 4),
+            "middle_input": mid_idx,
+            "middle_input_fidelity_pct": per_input_fids[mid_idx],
+            "middle_input_std_pct": per_input_stds[mid_idx],
+            "per_input_fidelities_pct": per_input_fids,
             "per_input_stds_pct": per_input_stds,
             "sim_wall_time_s": round(elapsed, 2),
         }
 
         print(
-            f"  n={n:2d} (2^n={len(transpiled_circuits):4d} circuits): "
-            f"best_depth={best_depth:4d}, avg_fid={avg_fidelity:6.2f}%, "
-            f"mid(|{middle_idx}>)={mid_fid:6.2f}% ± {mid_std:4.2f}%, "
-            f"elapsed={elapsed:6.2f}s",
+            f"  n={n:2d} (2^n={len(transpiled):4d}): depth={best_depth:4d}, "
+            f"ebits={audit['nonlocal_2q_gates']:2d}/{exp_ebits:2d}, "
+            f"avg_fid={avg_fid:6.2f}%, mid(|{mid_idx}>)={per_input_fids[mid_idx]:6.2f}% "
+            f"± {per_input_stds[mid_idx]:4.2f}%, elapsed={elapsed:6.2f}s",
             flush=True,
         )
-
-        if avg_fidelity < stop_threshold:
-            print(
-                f"  -> Average fidelity dropped below {stop_threshold}% at n={n}; stopping {method}.",
-                flush=True,
-            )
+        if avg_fid < stop_threshold:
+            print(f"  -> Below {stop_threshold}% at n={n}; stopping {method}.", flush=True)
             break
 
     return records, captured_circuit
@@ -278,195 +234,199 @@ def generate_figures(
     backend=None,
     show: bool = False,
 ):
-    """Generate Figures 15 (if circuit provided) and 16-19 from `results_data`."""
+    """Generate Figures 15 (if circuit provided) and 16-19 from Q-DICE results."""
     output_dir.mkdir(parents=True, exist_ok=True)
     gp = results_data.get("gate_packed", {})
     naive = results_data.get("naive", {})
+    regime = results_data.get("config", {}).get("link_regime", "Chou_et_al")
+    label = _REGIME_LABELS.get(regime, f"Q-DICE ({regime})")
 
-    # Figure 15: Virtual partition layout diagram (n=4 gate-packed dQFT)
     if captured_layout_circuit is not None and backend is not None:
         fig15 = plot_circuit_layout(captured_layout_circuit, backend, view="physical")
-        fig15_path = output_dir / "fig15_layout.png"
-        fig15.savefig(fig15_path, dpi=200, bbox_inches="tight")
-        if show:
-            plt.show()
-        else:
-            plt.close(fig15)
-        print(f"Saved {fig15_path}")
+        fig15.savefig(output_dir / "fig15_layout.png", dpi=200, bbox_inches="tight")
+        plt.show() if show else plt.close(fig15)
 
-    # Figure 16: Simulated average fidelity of gate-packed dQFT
     if gp:
-        gp_fids = {int(k): v["avg_fidelity_pct"] for k, v in gp.items()}
-        fig16_path = output_dir / "fig16_simulated_gate_packed_fidelity.png"
         plot_fidelity_vs_size(
-            gp_fids,
-            title="Distributed QFT Fidelities (Simulated FakeBrisbane)",
-            save_path=fig16_path,
+            {int(k): v["avg_fidelity_pct"] for k, v in gp.items()},
+            title=f"Distributed QFT Fidelities\n({label})",
+            save_path=output_dir / "fig16_qdice_gate_packed_fidelity.png",
             show=show,
         )
-        print(f"Saved {fig16_path}")
 
-    # Figure 17: Average fidelity comparison — Naive vs. Gate Packing
     if gp and naive:
-        sizes_naive = sorted(int(k) for k in naive)
-        sizes_gp = sorted(int(k) for k in gp)
-        fig17_path = output_dir / "fig17_naive_vs_gate_packed_fidelity.png"
+        s_nv, s_gp = sorted(int(k) for k in naive), sorted(int(k) for k in gp)
         plot_fidelity_method_comparison(
-            sizes_naive=sizes_naive,
-            naive_fidelity=[naive[str(s)]["avg_fidelity_pct"] for s in sizes_naive],
-            gate_packing_fidelity=[gp[str(s)]["avg_fidelity_pct"] for s in sizes_gp],
-            sizes_gate_packing=sizes_gp,
-            title="Fidelity vs. QFT Size (Simulated FakeBrisbane)",
-            save_path=fig17_path,
+            sizes_naive=s_nv,
+            naive_fidelity=[naive[str(s)]["avg_fidelity_pct"] for s in s_nv],
+            gate_packing_fidelity=[gp[str(s)]["avg_fidelity_pct"] for s in s_gp],
+            sizes_gate_packing=s_gp,
+            title=f"Fidelity vs. QFT Size\n({label})",
+            save_path=output_dir / "fig17_naive_vs_gate_packed_fidelity.png",
             show=show,
         )
-        print(f"Saved {fig17_path}")
 
-    # Figure 18: Per-input fidelity variance for 4-qubit gate-packed dQFT
     if "4" in gp:
         rec4 = gp["4"]
-        inputs = list(range(len(rec4["per_input_fidelities_pct"])))
-        fig18_path = output_dir / "fig18_4qubit_input_fidelities.png"
         plot_fidelity_vs_inputs(
-            inputs=inputs,
+            inputs=list(range(len(rec4["per_input_fidelities_pct"]))),
             fidelities=rec4["per_input_fidelities_pct"],
             yerr=rec4["per_input_stds_pct"],
-            title="Fidelity vs. QFT Inputs (4-Qubit Gate-Packed, Simulated)",
-            ylim=None,
-            save_path=fig18_path,
+            title=f"Fidelity vs. QFT Inputs (4-Qubit Gate-Packed)\n({label})",
+            save_path=output_dir / "fig18_4qubit_input_fidelities.png",
             show=show,
         )
-        print(f"Saved {fig18_path}")
 
-    # Figure 19: Output fidelity for middle input |2^(n-1)> vs. QFT size (gate-packed)
     if gp:
-        stop_threshold = results_data.get("config", {}).get("stop_threshold", 1.0)
-        gp_sizes_sorted = sorted(int(k) for k in gp)
-        fig19_sizes, fig19_fids, fig19_errs = [], [], []
-        for s in gp_sizes_sorted:
+        thresh = results_data.get("config", {}).get("stop_threshold", 1.0)
+        sizes, fids, errs = [], [], []
+        for s in sorted(int(k) for k in gp):
             rec = gp[str(s)]
-            fig19_sizes.append(s)
-            fig19_fids.append(rec["middle_input_fidelity_pct"])
-            fig19_errs.append(rec["middle_input_std_pct"])
-            if rec["middle_input_fidelity_pct"] < stop_threshold:
+            sizes.append(s)
+            fids.append(rec["middle_input_fidelity_pct"])
+            errs.append(rec["middle_input_std_pct"])
+            if rec["middle_input_fidelity_pct"] < thresh:
                 break
-
-        fig19_path = output_dir / "fig19_middle_input_fidelity.png"
         plot_fidelity_vs_size_with_error(
-            sizes=fig19_sizes,
-            fidelities=fig19_fids,
-            yerr=fig19_errs,
-            title="Fidelity vs. QFT Size (Input $|2^{n-1}\\rangle$, Simulated)",
-            save_path=fig19_path,
+            sizes=sizes,
+            fidelities=fids,
+            yerr=errs,
+            title=f"Fidelity vs. QFT Size (Input $|2^{{n-1}}\\rangle$)\n({label})",
+            save_path=output_dir / "fig19_middle_input_fidelity.png",
             show=show,
         )
-        print(f"Saved {fig19_path}")
+
+
+def generate_regime_comparison_figure(
+    regime_results: dict[str, dict],
+    output_path: Path,
+    *,
+    show: bool = False,
+):
+    """Compare Gate-Packed vs. Naive fidelity and gate-packing gain across Q-DICE regimes."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.5, 5.2))
+    palette = ["#1f77b4", "#d62728", "#2ca02c", "#9467bd", "#ff7f0e"]
+
+    all_sizes: set[int] = set()
+    all_deltas: list[float] = []
+    for idx, (key, data) in enumerate(regime_results.items()):
+        label = _REGIME_LABELS.get(key, f"Q-DICE ({key})")
+        color = palette[idx % len(palette)]
+        gp, nv = data.get("gate_packed", {}), data.get("naive", {})
+        s_gp, s_nv = sorted(int(k) for k in gp), sorted(int(k) for k in nv)
+        all_sizes.update(s_gp)
+        all_sizes.update(s_nv)
+
+        ax1.plot(s_gp, [gp[str(s)]["avg_fidelity_pct"] for s in s_gp], "s-", color=color, lw=2.0, label=f"{label} — Gate-Packed")
+        ax1.plot(s_nv, [nv[str(s)]["avg_fidelity_pct"] for s in s_nv], "o--", color=color, lw=1.5, alpha=0.8, label=f"{label} — Naive")
+
+        common = sorted(set(s_gp) & set(s_nv))
+        deltas = [gp[str(s)]["avg_fidelity_pct"] - nv[str(s)]["avg_fidelity_pct"] for s in common]
+        all_deltas.extend(deltas)
+        ax2.plot(common, deltas, "o-", color=color, lw=2.0, label=label)
+
+    xticks = sorted(all_sizes)
+    ax1.set_xticks(xticks)
+    ax1.set_ylim(0, 100)
+    ax1.set_xlabel("Number of Qubits ($n$)")
+    ax1.set_ylabel("Average Fidelity (%)")
+    ax1.set_title("dQFT Average Fidelity: Gate-Packed vs. Naive")
+    ax1.grid(True, alpha=0.4)
+    ax1.legend(fontsize=8, loc="upper right")
+
+    ax2.axhline(0.0, color="black", lw=0.8, ls=":")
+    ax2.set_xticks(xticks)
+    ax2.set_ylim(-0.3, max((max(all_deltas) if all_deltas else 5.0) * 1.35, 1.0))
+    ax2.set_xlabel("Number of Qubits ($n$)")
+    ax2.set_ylabel("Gate-Packing Gain $F_{\\mathrm{GP}} - F_{\\mathrm{Naive}}$ (pp)")
+    ax2.set_title("Fidelity Advantage of Gate Packing Across Q-DICE Link Regimes")
+    ax2.grid(True, alpha=0.4)
+    ax2.legend(fontsize=8, loc="upper right")
+
+    fig.suptitle("Q-DICE Distributed QFT Emulation on Sliced IBM FakeBrisbane", fontsize=13, fontweight="bold", y=1.01)
+    plt.tight_layout()
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_path, dpi=200, bbox_inches="tight")
+    plt.show() if show else plt.close(fig)
 
 
 def main():
+    valid_regimes = sorted(REFERENCE_NOISE_PARAMETERS.keys()) + ["none"]
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--shots", type=int, default=200,
-        help="Measurement shots per computational-basis input circuit (default: 200).",
-    )
-    parser.add_argument(
-        "--num-trials", type=int, default=20,
-        help="Random constrained layout trials per (method, n) (default: 20).",
-    )
-    parser.add_argument(
-        "--stop-threshold", type=float, default=1.0,
-        help="Stop sweeping a method once average fidelity drops below this %% (default: 1.0).",
-    )
-    parser.add_argument(
-        "--max-qubits", type=int, default=12,
-        help="Upper safety limit on QFT data qubits (default: 12).",
-    )
-    parser.add_argument(
-        "--seed", type=int, default=123456789,
-        help="Base RNG seed for layout search, transpiler, and AerSimulator.",
-    )
-    parser.add_argument(
-        "--output-dir", type=Path, default=_REPO_ROOT / "results" / "simulated_figures",
-        help="Directory to write JSON results and PNG figures.",
-    )
-    parser.add_argument(
-        "--plot-only", type=Path, default=None,
-        help="Skip simulation and re-plot figures from an existing simulated_results.json.",
-    )
-    parser.add_argument(
-        "--show", action="store_true",
-        help="Display figures interactively in addition to saving PNG files.",
-    )
+    parser.add_argument("--link-regime", choices=valid_regimes, default="Chou_et_al")
+    parser.add_argument("--regimes", nargs="+", choices=valid_regimes, default=None)
+    parser.add_argument("--link-only", action="store_true", help="Omit local FakeBrisbane noise.")
+    parser.add_argument("--shots", type=int, default=200)
+    parser.add_argument("--num-trials", type=int, default=20)
+    parser.add_argument("--stop-threshold", type=float, default=1.0)
+    parser.add_argument("--max-qubits", type=int, default=12)
+    parser.add_argument("--seed", type=int, default=123456789)
+    parser.add_argument("--output-dir", type=Path, default=_REPO_ROOT / "results" / "qdice_figures")
+    parser.add_argument("--plot-only", type=Path, default=None)
+    parser.add_argument("--show", action="store_true")
     args = parser.parse_args()
 
     if args.plot_only is not None:
         with open(args.plot_only) as f:
-            results_data = json.load(f)
-        generate_figures(results_data, args.output_dir, show=args.show)
+            generate_figures(json.load(f), args.output_dir, show=args.show)
         return
 
     backend = FakeBrisbane()
+    monolithic_qpu = wrap_qiskit_backend(backend)
+    base_nm = None if args.link_only else build_brisbane_base_noise_model(backend)
     n_threads = os.cpu_count() or 4
-    simulator = AerSimulator.from_backend(backend, method="statevector")
-    simulator.set_options(
-        max_parallel_threads=n_threads,
-        max_parallel_experiments=n_threads,
-        max_parallel_shots=1,
-    )
-    cloned_map = build_disconnected_coupling_map(backend, _BRISBANE_DEV_A, _BRISBANE_DEV_B)
 
-    gp_records, captured_circuit = run_method_sweep(
-        "gate_packed",
-        backend,
-        simulator,
-        cloned_map,
-        shots=args.shots,
-        num_trials=args.num_trials,
-        stop_threshold=args.stop_threshold,
-        max_qubits=args.max_qubits,
-        seed=args.seed,
-        capture_layout_n=4,
-    )
+    regimes = args.regimes or [args.link_regime]
+    all_results: dict[str, dict] = {}
 
-    naive_records, _ = run_method_sweep(
-        "naive",
-        backend,
-        simulator,
-        cloned_map,
-        shots=args.shots,
-        num_trials=args.num_trials,
-        stop_threshold=args.stop_threshold,
-        max_qubits=args.max_qubits,
-        seed=args.seed,
-        capture_layout_n=None,
-    )
+    for regime in regimes:
+        nm, link_meta = build_qdice_noise_model(
+            None if regime == "none" else regime,
+            backend=backend,
+            base_noise_model=base_nm,
+            include_local_noise=not args.link_only,
+        )
+        sim = AerSimulator(method="statevector", noise_model=nm)
+        sim.set_options(max_parallel_threads=n_threads, max_parallel_experiments=n_threads, max_parallel_shots=1)
 
-    results_data = {
-        "config": {
-            "backend": backend.name,
-            "shots": args.shots,
-            "num_trials": args.num_trials,
-            "stop_threshold": args.stop_threshold,
-            "max_qubits": args.max_qubits,
-            "seed": args.seed,
-        },
-        "gate_packed": gp_records,
-        "naive": naive_records,
-    }
+        label = _REGIME_LABELS.get(regime, regime)
+        gp_rec, captured = run_qdice_method_sweep(
+            "gate_packed", monolithic_qpu, sim, regime_label=label,
+            shots=args.shots, num_trials=args.num_trials, stop_threshold=args.stop_threshold,
+            max_qubits=args.max_qubits, seed=args.seed, capture_layout_n=4,
+        )
+        nv_rec, _ = run_qdice_method_sweep(
+            "naive", monolithic_qpu, sim, regime_label=label,
+            shots=args.shots, num_trials=args.num_trials, stop_threshold=args.stop_threshold,
+            max_qubits=args.max_qubits, seed=args.seed, capture_layout_n=None,
+        )
 
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    json_path = args.output_dir / "simulated_results.json"
-    with open(json_path, "w") as f:
-        json.dump(results_data, f, indent=2)
-    print(f"\nSaved numerical results to {json_path}")
+        data = {
+            "config": {
+                "emulator": "Q-DICE (qdice-emulator 0.1.0)",
+                "base_backend": backend.name,
+                "link_regime": regime,
+                "link_metadata": link_meta,
+                "shots": args.shots,
+                "num_trials": args.num_trials,
+                "stop_threshold": args.stop_threshold,
+                "max_qubits": args.max_qubits,
+                "seed": args.seed,
+            },
+            "gate_packed": gp_rec,
+            "naive": nv_rec,
+        }
+        target_dir = args.output_dir / regime.lower() if len(regimes) > 1 else args.output_dir
+        target_dir.mkdir(parents=True, exist_ok=True)
+        with open(target_dir / "qdice_results.json", "w") as f:
+            json.dump(data, f, indent=2)
+        generate_figures(data, target_dir, captured_layout_circuit=captured, backend=backend, show=args.show)
+        all_results[regime] = data
 
-    generate_figures(
-        results_data,
-        args.output_dir,
-        captured_layout_circuit=captured_circuit,
-        backend=backend,
-        show=args.show,
-    )
+    if len(regimes) > 1:
+        generate_regime_comparison_figure(
+            all_results, args.output_dir / "fig_qdice_regime_comparison.png", show=args.show
+        )
 
 
 if __name__ == "__main__":

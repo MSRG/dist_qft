@@ -1,95 +1,56 @@
-# Distributed QFT Hardware Backend
+# Distributed QFT Hardware Backend (Q-DICE)
 
-Implementation and IBM Quantum hardware benchmarking of a **distributed
-Quantum Fourier Transform (QFT)** that spans multiple devices with no
-direct qubit coupling between them. Cross-device controlled-phase
-rotations are implemented via cat-entangler / cat-disentangler gate
-teleportation gadgets over shared entangled ("e-bit") pairs.
+Implementation, Q-DICE emulation, and IBM Quantum hardware benchmarking of a
+**distributed Quantum Fourier Transform (QFT)** spanning multiple devices with
+no direct qubit coupling between them. Cross-device controlled-phase rotations
+are implemented via cat-entangler / cat-disentangler gate teleportation gadgets
+over shared entangled ("e-bit") pairs (Vernec, Silver, & Jacobsen,
+arXiv:2606.18494v2).
 
-Construction based on the distributed QFT decomposition of Vernec (2025).
-
-This repository is a cleaned-up, modularized version of the original
-research notebook. It was restructured into an installable Python package
-plus a set of runnable scripts; the underlying quantum-circuit logic is
-unchanged from the original experiments.
+Distributed QPU slicing, boundary-aware layout mapping, and nonlocal
+interconnect noise modeling are powered by the **Q-DICE** emulator
+(`qdice-emulator`, Silver, Vernec, & Jacobsen, arXiv:2606.11340).
 
 ## Repository layout
 
 ```
 src/dqft/
-├── ebit.py         # cat-entangler / cat-disentangler gadgets
-├── circuit.py       # core distributed QFT circuit builder
+├── ebit.py           # cat-entangler / cat-disentangler gadgets
+├── circuit.py        # gate-packed & naive distributed QFT circuit builders
 ├── benchmarks.py     # compute-uncompute fidelity benchmark circuit generation
-├── layout.py         # coupling-map partitioning + random-layout depth search
-├── hardware.py        # IBM Quantum Runtime connection & job submission
-├── analysis.py         # counts cleaning + fidelity computation
-└── plotting.py          # shared plotting helpers
+├── qdice_adapter.py  # thin FakeBrisbane <-> Q-DICE adapter (slicing, noise, mapping)
+├── hardware.py       # IBM Quantum Runtime connection & job submission
+├── analysis.py       # counts cleaning + fidelity computation
+└── plotting.py       # shared plotting helpers
 
 scripts/
-├── demo_ebit_pairs.py           # minimal e-bit gadget usage example
-├── demo_distributed_qft.py      # build & draw a small distributed QFT circuit
-├── run_layout_experiment.py     # partition a fake backend & search random layouts
-├── submit_hardware_job.py       # build benchmark suite & submit to real hardware
-├── analyze_hardware_results.py  # fetch a job's results & compute fidelity
-└── reproduce_figure_experiments.py  # reproduce paper Figs. 15-19 via AerSimulator
+├── demo_ebit_pairs.py               # minimal e-bit gadget usage example
+├── demo_distributed_qft.py          # build & draw a small distributed QFT circuit
+├── run_layout_experiment.py         # Q-DICE slicing & layout search demo
+├── submit_hardware_job.py           # map via Q-DICE & submit to real hardware
+├── analyze_hardware_results.py      # fetch a job's results & compute fidelity
+└── reproduce_figure_experiments.py  # reproduce paper Figs. 15-19 via Q-DICE emulator
+
+results/
+└── qdice_figures/                   # Q-DICE reproduction results & Figs. 15-19
 
 tests/
-└── test_circuits.py   # structural smoke tests (no hardware/network needed)
+├── test_circuits.py        # structural & noiseless smoke tests
+└── test_qdice_emulator.py  # Q-DICE slicing, mapping, and link-noise tests
 ```
 
 ## Setup
 
-### 1. Python dependencies
+Install dependencies including `qdice-emulator` (`https://github.com/MSRG/Q-DICE`):
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -e .                # installs the dqft package + pinned deps
+pip install -e .
+pip install git+https://github.com/MSRG/Q-DICE.git
 ```
 
-or, without an editable install:
-
-```bash
-pip install -r requirements.txt
-```
-
-### 2. Graphviz (required for coupling-map visualizations)
-
-Qiskit's `CouplingMap.draw()` renders through
-[Graphviz](https://graphviz.org/) via the `pydot` binding. `pydot` alone
-is **not** sufficient — you need the actual Graphviz binary installed at
-the OS level:
-
-| OS | Command |
-|---|---|
-| Ubuntu / Debian | `sudo apt-get install graphviz` |
-| macOS (Homebrew) | `brew install graphviz` |
-| Windows | `choco install graphviz` (or download from graphviz.org) |
-| conda (any OS) | `conda install -c conda-forge graphviz python-graphviz` |
-
-If you don't need coupling-map drawings, everything else works without
-Graphviz — pass `--no-draw` to `run_layout_experiment.py`.
-
-### 3. IBM Quantum credentials (only needed for real-hardware scripts)
-
-`submit_hardware_job.py` and `analyze_hardware_results.py` talk to real
-IBM Quantum hardware and need credentials:
-
-```bash
-cp .env.example .env
-# edit .env with your IBM Quantum token and instance CRN
-export $(grep -v '^#' .env | xargs)   # or use a tool like python-dotenv / direnv
-```
-
-**Never commit `.env` or hardcode a token in source.** `hardware.py`
-reads credentials exclusively from `IBM_QUANTUM_TOKEN` /
-`IBM_QUANTUM_INSTANCE` environment variables and saves a named local
-account on first use.
-
-> The original notebook this repo was derived from had a live API token
-> hardcoded directly in a cell. That token should be treated as
-> compromised — if it's still yours, rotate it in your IBM Quantum
-> account settings before relying on this repo for hardware runs.
+For real IBM Quantum hardware submission (`submit_hardware_job.py` /
+`analyze_hardware_results.py`), set `IBM_QUANTUM_TOKEN` and
+`IBM_QUANTUM_INSTANCE` in your environment (never commit tokens to source).
 
 ## Usage
 
@@ -98,40 +59,99 @@ account on first use.
 python scripts/demo_ebit_pairs.py
 python scripts/demo_distributed_qft.py
 python scripts/run_layout_experiment.py --no-draw
+python scripts/reproduce_figure_experiments.py --regimes Chou_et_al Main_et_al
 
 # Requires IBM Quantum credentials:
 python scripts/submit_hardware_job.py --backend ibm_brisbane --shots 200
 python scripts/analyze_hardware_results.py --job-id <job-id-from-above>
 ```
 
-Run the test suite (fast, no hardware/network required):
-
-```bash
-pytest tests/
-```
-
 ## How it works
 
-1. **`ebit.py`** — the `cat_entangler` / `cat_disentangler` gadgets
-   consume a shared entangled pair plus a classical feed-forward
-   correction to teleport a control qubit's state onto a remote
-   communication qubit.
-2. **`circuit.py`** — `qft_circuit_dist(n_qubits, n_devices, device_size)`
-   partitions qubits across `n_devices` device registers and builds the
-   QFT: local Hadamard + controlled-phase stages on each device, and
-   remote controlled-phase stages across devices via the e-bit gadgets.
-3. **`benchmarks.py`** — for a fixed qubit count, generates one circuit
-   per computational basis input that prepares that input, runs the
-   distributed QFT, then analytically applies the inverse rotations for
-   that specific input. A noiseless run of any such circuit always lands
-   on the all-zero bitstring, so the observed population of that outcome
-   on real/noisy hardware is a direct fidelity proxy.
-4. **`layout.py`** — since the "distributed" device boundary is emulated
-   by removing edges from a single physical backend's coupling map,
-   `run_random_layout_experiments` searches over random logical-to-physical
-   qubit assignments to find layouts that transpile to low circuit depth.
-5. **`hardware.py`** / **`analysis.py`** — submit transpiled circuits to
-   IBM Quantum Runtime, then clean and group the returned measurement
-   counts to compute per-size fidelity.
+1. **`ebit.py` / `circuit.py`** — builds both gate-packed (`qft_circuit_dist`)
+   and naive (`qft_circuit_dist_naive`) distributed QFT circuits using
+   cat-entangler / cat-disentangler e-bit gadgets.
+2. **`benchmarks.py`** — wraps the distributed QFT in compute-uncompute
+   circuits (one per basis input `|x>`) whose ideal noiseless output is always
+   the all-zero bitstring.
+3. **`qdice_adapter.py`** — wraps IBM's `FakeBrisbane` into a `qdice.QPUBackend`,
+   slices virtual QPUs via `qdice.slice_qpu()`, maps circuits via
+   `qdice.distributed_aware_mapping()`, and merges calibrated intra-QPU noise
+   with Q-DICE's Hamiltonian- or entanglement-mediated nonlocal link channels.
+4. **`reproduce_figure_experiments.py`** — sweeps QFT size $n = 1, 2, \dots$
+   until average fidelity drops below 1% and generates Figures 15–19 plus a
+   cross-regime comparison plot.
+5. **`hardware.py` / `analysis.py`** — submit Q-DICE-mapped circuits to real
+   IBM Quantum Runtime hardware and compute per-size fidelities.
 
+## Divergences & Extensions from Upstream Q-DICE
+
+The upstream `qdice-emulator` package (`MSRG/Q-DICE`) focuses on core slicing,
+nonlocal link Kraus channels, and boundary-aware mapping, intentionally leaving
+vendor SDK integration as an extension point. To reproduce the IBM Brisbane
+hardware experiments faithfully, `qdice_adapter.py` and
+`reproduce_figure_experiments.py` introduce five specific extensions/divergences:
+
+1. **Qiskit `FakeBrisbane` ingestion & compact 3-way slicing (`slice_brisbane_backend`)**
+   - Upstream Q-DICE provides a framework-agnostic `QPUBackend` dataclass with
+     no built-in Qiskit backend loader. `wrap_qiskit_backend()` extracts
+     `FakeBrisbane`'s 127 qubits, coupling map, and Eagle r3 basis gates
+     (`ecr`, `id`, `rz`, `sx`, `x`).
+   - Rather than partitioning the chip into two full halves (`0..70` and
+     `71..126`), `slice_brisbane_backend()` calls `qdice.slice_qpu()` with three
+     partitions—compact connected subgraphs `dev0` (around port `66`) and `dev1`
+     (around port `73`) sized to the circuit, plus a disconnected `unused`
+     partition for the remaining physical qubits. This matches the physical
+     qubit pools from the IBM Brisbane hardware experiments and avoids random
+     placements 10+ hops from the bridge that blow up SWAP depth and active
+     qubit count.
+
+2. **Hybrid intra-QPU + nonlocal noise model (`build_qdice_noise_model`)**
+   - Upstream `qdice.build_density_matrix_noise_model()` starts from an empty
+     `NoiseModel()` and injects errors *only* on nonlocal edges, leaving all
+     local gates and measurements ideal.
+   - By default, `build_qdice_noise_model()` starts from
+     `NoiseModel.from_backend(FakeBrisbane())` to retain calibrated local
+     single-qubit, two-qubit, reset, and readout noise inside each virtual QPU,
+     and replaces only the on-chip `ecr` error on the bridge `(66, 73)` with
+     Q-DICE's `hamiltonian_link_kraus()` or `entanglement_link_kraus()` channel.
+     Pass `--link-only` to `reproduce_figure_experiments.py` to disable local
+     noise and delegate directly to `qdice.build_density_matrix_noise_model()`.
+
+3. **Bidirectional `ecr` noise registration (`build_brisbane_base_noise_model`)**
+   - `FakeBrisbane` has a **directed** coupling map where 62 of 144 `ecr` edges
+     are calibrated in descending index order (including `(67, 66)`, `(73, 66)`,
+     `(85, 73)`, and `(85, 84)`), and `NoiseModel.from_backend()` attaches local
+     `ecr` noise strictly to those ordered pairs.
+   - Upstream `qdice.QPUBackend` normalizes every edge to `(min(a, b), max(a, b))`,
+     so transpilation against `restricted_coupling_map()` emits `ecr(66, 67)`,
+     `ecr(73, 85)`, and `ecr(84, 85)`. Without mirroring each local `ecr` error
+     `(u, v)` onto `(v, u)`, those intra-QPU gates would silently run noiseless.
+     Likewise, Q-DICE's nonlocal link error is registered on both `[66, 73]` and
+     `[73, 66]` (whereas upstream `build_density_matrix_noise_model()` registers
+     only the normalized `[a, b]` direction).
+
+4. **Monte Carlo statevector simulation instead of `density_matrix`**
+   - Upstream Q-DICE's examples use `AerSimulator(method="density_matrix")`.
+     Because our circuits sit on the 127-qubit `FakeBrisbane` register and sweep
+     up to $2^{11} = 2048$ circuits × 200 shots, `reproduce_figure_experiments.py`
+     runs `AerSimulator(method="statevector", noise_model=...)`, which prunes
+     unused qubits and samples Monte Carlo trajectories of the same Kraus
+     channels.
+
+5. **Bridge-SWAP auditing around `distributed_aware_mapping()` (`map_dqft_circuit`)**
+   - Upstream `qdice.distributed_aware_mapping()` passes `restricted_coupling_map()`
+     (which includes `(66, 73)`) to Qiskit's monolithic SABRE router
+     (`optimization_level=1`). Because SABRE treats `(66, 73)` as an ordinary
+     routing edge, it can occasionally swap a qubit across the inter-QPU
+     boundary.
+   - `map_dqft_circuit()` invokes `distributed_aware_mapping(..., num_iterations=1)`
+     across `num_trials` seeds, rejects any illegal cross-boundary gates, and
+     strictly prefers layouts whose nonlocal `ecr` count equals the theoretical
+     e-bit count (`expected_ebits`). For $n = 1\text{–}9$ (`gate_packed`) and
+     $n = 1\text{–}10$ (`naive`), exact e-bit counts are achieved with zero
+     bridge SWAPs; at $n \ge 10$ (`gate_packed`), SABRE still inserts
+     cross-bridge SWAPs (e.g., 15 vs. 5 bridge `ecr` gates at $n=10$), so
+     `map_dqft_circuit()` falls back to minimum `(nonlocal_2q_gates, depth)` and
+     logs the exact bridge gate count in `qdice_results.json`.
 

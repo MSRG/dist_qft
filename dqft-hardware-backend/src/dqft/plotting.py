@@ -34,8 +34,7 @@ def plot_layout_depth_histogram(
     Bar chart of transpiled circuit depth for each random layout trial.
 
     Args:
-        results: dict {layout description string: transpiled circuit depth},
-            as returned by `layout.run_random_layout_experiments`.
+        results: dict {layout description string: transpiled circuit depth}.
     """
     fig = plt.figure(figsize=(14, 6))
     labels = list(results.keys())

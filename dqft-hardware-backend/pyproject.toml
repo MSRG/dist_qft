@@ -13,11 +13,11 @@ dependencies = [
     "qiskit>=1.0",
     "qiskit-aer",
     "qiskit-ibm-runtime",
+    "qdice-emulator",
     "pylatexenc",
     "networkx",
     "matplotlib",
     "numpy",
-    "pydot",
 ]
 
 [tool.setuptools.packages.find]
