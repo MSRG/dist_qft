@@ -7,7 +7,15 @@ Run with:
     pytest tests/
 """
 
-from dqft import cat_entangler, cat_disentangler, qft_circuit_dist
+from qiskit_aer import AerSimulator
+
+from dqft import (
+    cat_entangler,
+    cat_disentangler,
+    qft_circuit_dist,
+    qft_circuit_dist_naive,
+)
+from dqft.analysis import clean_counts
 from dqft.benchmarks import generate_compute_uncompute_circuits, generate_default_benchmark_suite
 
 
@@ -63,3 +71,29 @@ def test_generate_default_benchmark_suite_sizes():
     assert len(suite[1]) == 2
     assert len(suite[2]) == 4
     assert len(suite[3]) == 8
+
+
+def test_naive_vs_gate_packed_ebit_counts():
+    # For 4 qubits split 2+2 across 2 devices:
+    # gate-packed uses 2 e-bits (4 mid-circuit measurements);
+    # naive uses 2*2 = 4 e-bits (8 mid-circuit measurements).
+    qc_gp = qft_circuit_dist(n_qubits=4, n_devices=2, device_size=2)
+    qc_naive = qft_circuit_dist_naive(n_qubits=4, n_devices=2, device_size=2)
+
+    assert qc_gp.count_ops()["measure"] == 4
+    assert qc_naive.count_ops()["measure"] == 8
+    assert qc_gp.count_ops()["cp"] == qc_naive.count_ops()["cp"] == 6
+
+
+def test_noiseless_compute_uncompute_both_methods():
+    sim = AerSimulator()
+    for method in ("gate_packed", "naive"):
+        for n in (1, 2, 3, 4):
+            circs = generate_compute_uncompute_circuits(
+                n_qubits=n, n_devices=2, device_size=(n + 1) // 2, method=method
+            )
+            result = sim.run(circs, shots=50, seed_simulator=7).result()
+            ideal = "0" * n
+            for idx in range(len(circs)):
+                cleaned = clean_counts(result.get_counts(idx))
+                assert cleaned == {ideal: 50}, f"{method} n={n} x={idx}: {cleaned}"

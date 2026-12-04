@@ -22,7 +22,7 @@ from math import pi
 
 from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
 
-from .circuit import qft_circuit_dist
+from .circuit import qft_circuit_dist, qft_circuit_dist_naive
 
 # Device-size split used for each qubit count in the original experiments.
 # device_size is the number of data qubits per device passed to
@@ -36,6 +36,16 @@ DEFAULT_DEVICE_SIZE_BY_QUBITS = {
     5: 3,
     6: 3,
     7: 4,
+    8: 4,
+    9: 5,
+    10: 5,
+    11: 6,
+    12: 6,
+}
+
+_DIST_QFT_BUILDERS = {
+    "gate_packed": qft_circuit_dist,
+    "naive": qft_circuit_dist_naive,
 }
 
 
@@ -59,7 +69,10 @@ def _apply_exact_inverse_qft_phase_correction(qc: QuantumCircuit, x: int, n_qubi
 
 
 def generate_compute_uncompute_circuits(
-    n_qubits: int, n_devices: int, device_size: int
+    n_qubits: int,
+    n_devices: int,
+    device_size: int,
+    method: str = "gate_packed",
 ) -> list[QuantumCircuit]:
     """
     Generate the full family of compute-uncompute benchmark circuits for a
@@ -68,8 +81,10 @@ def generate_compute_uncompute_circuits(
     Args:
         n_qubits: number of logical qubits under test.
         n_devices: number of devices to distribute the QFT across.
-        device_size: data qubits per device (passed through to
-            `qft_circuit_dist`; ignored for the n_qubits == 1 special case).
+        device_size: data qubits per device (passed through to the
+            distributed QFT builder; ignored for the n_qubits == 1 special case).
+        method: partitioning scheme, either ``"gate_packed"`` (default) or
+            ``"naive"``.
 
     Returns:
         A list of 2**n_qubits QuantumCircuits, one per computational basis
@@ -77,6 +92,11 @@ def generate_compute_uncompute_circuits(
         and classical registers `cl_comm` (mid-circuit feed-forward) and
         `meas` (final measurement, one bit per logical qubit).
     """
+    if method not in _DIST_QFT_BUILDERS:
+        raise ValueError(
+            f"Unknown method '{method}'. Expected one of {sorted(_DIST_QFT_BUILDERS)}."
+        )
+    builder = _DIST_QFT_BUILDERS[method]
     circuits = []
 
     for x in range(2 ** n_qubits):
@@ -112,7 +132,7 @@ def generate_compute_uncompute_circuits(
             _prepare_basis_state(qc, x, n_qubits)
             qc.barrier()
             qc = qc.compose(
-                qft_circuit_dist(n_qubits, n_devices, device_size),
+                builder(n_qubits, n_devices, device_size),
                 qubits=range(n_qubits + n_devices),
             )
             qc.barrier()
@@ -132,23 +152,28 @@ def generate_default_benchmark_suite(
     n_devices: int = 2,
     qubit_sizes: range = range(1, 8),
     device_size_by_qubits: dict[int, int] | None = None,
+    method: str = "gate_packed",
 ) -> dict[int, list[QuantumCircuit]]:
     """
     Recreate the benchmark suite used in the original experiments: one
-    family of compute-uncompute circuits for each qubit count 1..7, using
-    the device-size splits in `DEFAULT_DEVICE_SIZE_BY_QUBITS`.
+    family of compute-uncompute circuits for each qubit count in `qubit_sizes`,
+    using the device-size splits in `DEFAULT_DEVICE_SIZE_BY_QUBITS`.
 
     Args:
         n_devices: number of devices to distribute each QFT across.
         qubit_sizes: iterable of qubit counts to generate circuits for.
         device_size_by_qubits: optional override for the default
             qubit-count -> device-size mapping.
+        method: partitioning scheme, either ``"gate_packed"`` (default) or
+            ``"naive"``.
 
     Returns:
         Dict mapping n_qubits -> list of benchmark circuits for that size.
     """
     mapping = device_size_by_qubits or DEFAULT_DEVICE_SIZE_BY_QUBITS
     return {
-        n: generate_compute_uncompute_circuits(n, n_devices, mapping[n])
+        n: generate_compute_uncompute_circuits(
+            n, n_devices, mapping.get(n, (n + n_devices - 1) // n_devices), method=method
+        )
         for n in qubit_sizes
     }

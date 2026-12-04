@@ -31,7 +31,7 @@ scripts/
 ├── run_layout_experiment.py     # partition a fake backend & search random layouts
 ├── submit_hardware_job.py       # build benchmark suite & submit to real hardware
 ├── analyze_hardware_results.py  # fetch a job's results & compute fidelity
-└── reproduce_paper_figures.py   # re-plot previously recorded write-up figures
+└── reproduce_figure_experiments.py  # reproduce paper Figs. 15-19 via AerSimulator
 
 tests/
 └── test_circuits.py   # structural smoke tests (no hardware/network needed)

@@ -42,6 +42,9 @@ warnings.filterwarnings(
 # to DEFAULT_Q_COMM_PHYSICAL_QUBITS below, matching the original
 # experiments -- these per-size tables only affect dev0/dev1 placement.
 _REGISTER_PHYSICAL_MAPS_BY_QUBIT_COUNT = {
+    14: {"dev0": {67, 68, 55, 49, 48, 65}, "dev1": {84, 85, 86, 87, 83, 88}},
+    13: {"dev0": {67, 68, 55, 49, 48, 65}, "dev1": {84, 85, 86, 87, 83}},
+    12: {"dev0": {67, 68, 55, 49, 48}, "dev1": {84, 85, 86, 87, 83}},
     11: {"dev0": {67, 68, 55, 49, 48}, "dev1": {84, 85, 86, 87}},
     10: {"dev0": {67, 68, 55, 49}, "dev1": {84, 85, 86, 87}},
     9: {"dev0": {67, 68, 55, 49}, "dev1": {84, 85, 86}},
@@ -58,9 +61,10 @@ _DEFAULT_REGISTER_PHYSICAL_MAP = {
 # Fallback used for dist_qft.num_qubits <= 3.
 _SMALL_REGISTER_PHYSICAL_MAP = {"dev0": {67}, "dev1": {85}}
 
-# Physical qubits the two `q_comm` register qubits are pinned to. Fixed
-# across all circuit sizes in the original experiments.
-DEFAULT_Q_COMM_PHYSICAL_QUBITS = (62, 72)
+# Physical qubits the two `q_comm` register qubits are pinned to on the
+# FakeBrisbane / Eagle r3 virtual partition: (66, 73) is the sole intact
+# bridge edge across the cut when dev_a={58,62,70} and dev_b={71,72,74}.
+DEFAULT_Q_COMM_PHYSICAL_QUBITS = (66, 73)
 
 
 def build_disconnected_coupling_map(backend, dev_a: set, dev_b: set) -> CouplingMap:
@@ -172,6 +176,51 @@ def _register_physical_map_for(num_qubits: int) -> dict:
     return _DEFAULT_REGISTER_PHYSICAL_MAP
 
 
+def map_layout_to_circuit(
+    layout: Layout,
+    src_circuit,
+    dst_circuit,
+    extra_register_pool: dict | None = None,
+) -> list[int]:
+    """
+    Translate a `Layout` built for `src_circuit` into an ordered physical-qubit
+    list for `dst_circuit`, matching qubits by `(register_name, register_index)`.
+
+    If `dst_circuit` contains extra qubits not present in `src_circuit` (e.g.
+    the placeholder `dev1[0]` register in the `n_qubits == 1` benchmark
+    circuit), they are assigned unused physical qubits from
+    `extra_register_pool` (defaulting to `_SMALL_REGISTER_PHYSICAL_MAP`).
+    """
+    by_reg_pos = {}
+    used_physical = set()
+    for q in src_circuit.qubits:
+        reg_name = get_register_name(src_circuit, q)
+        reg_idx = get_register_index(src_circuit, q)
+        phys = layout[q]
+        by_reg_pos[(reg_name, reg_idx)] = phys
+        used_physical.add(phys)
+
+    fallback_pools = extra_register_pool or _SMALL_REGISTER_PHYSICAL_MAP
+    mapped = []
+    for q in dst_circuit.qubits:
+        reg_name = get_register_name(dst_circuit, q)
+        reg_idx = get_register_index(dst_circuit, q)
+        key = (reg_name, reg_idx)
+        if key in by_reg_pos:
+            mapped.append(by_reg_pos[key])
+        else:
+            candidates = sorted(set(fallback_pools.get(reg_name, set())) - used_physical)
+            if not candidates:
+                raise ValueError(
+                    f"No unused fallback physical qubit available for {reg_name}[{reg_idx}]"
+                )
+            phys = candidates[0]
+            used_physical.add(phys)
+            mapped.append(phys)
+
+    return mapped
+
+
 def run_random_layout_experiments(
     dist_qft, backend, cloned_map: CouplingMap, num_trials: int = 20, seed: int = 123456789
 ):
@@ -190,7 +239,7 @@ def run_random_layout_experiments(
     Returns:
         Tuple of:
             results: dict {layout description string: transpiled circuit depth}
-            last_layout: the Layout object used in the final trial.
+            best_layout: the Layout object achieving the minimum transpiled depth.
     """
     register_physical_map = _register_physical_map_for(dist_qft.num_qubits)
 
@@ -201,7 +250,8 @@ def run_random_layout_experiments(
     }
 
     results = {}
-    last_layout = None
+    best_layout = None
+    best_depth = None
 
     for i in range(num_trials):
         layout = generate_random_layout(dist_qft, q_comm_layout, register_physical_map, seed + i)
@@ -215,7 +265,10 @@ def run_random_layout_experiments(
             seed_transpiler=seed,
         )
         tdist_qft = pm.run(dist_qft)
-        results[layout_key] = tdist_qft.depth()
-        last_layout = layout
+        depth = tdist_qft.depth()
+        results[layout_key] = depth
+        if best_depth is None or depth < best_depth:
+            best_depth = depth
+            best_layout = layout
 
-    return results, last_layout
+    return results, best_layout

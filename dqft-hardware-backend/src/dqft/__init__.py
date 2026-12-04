@@ -12,13 +12,14 @@ Reference: distributed QFT construction based on Vernec (2025).
 """
 
 from .ebit import cat_entangler, cat_disentangler
-from .circuit import qft_circuit_dist
+from .circuit import qft_circuit_dist, qft_circuit_dist_naive
 from .benchmarks import generate_compute_uncompute_circuits, generate_default_benchmark_suite
 
 __all__ = [
     "cat_entangler",
     "cat_disentangler",
     "qft_circuit_dist",
+    "qft_circuit_dist_naive",
     "generate_compute_uncompute_circuits",
     "generate_default_benchmark_suite",
 ]

@@ -100,3 +100,80 @@ def qft_circuit_dist(n_qubits: int, n_devices: int, device_size: int) -> Quantum
                     qc.x(qc.qregs[-1][later_dev_idx])
 
     return qc
+
+
+def qft_circuit_dist_naive(
+    n_qubits: int, n_devices: int, device_size: int
+) -> QuantumCircuit:
+    """
+    Build a naively partitioned distributed QFT circuit (Section VI-A of
+    Vernec et al., 2026; Yimsiriwattana & Lomonaco, 2004).
+
+    Unlike `qft_circuit_dist` (which packs all remote controlled-phase gates
+    from a given control qubit to a target device into a single e-bit), this
+    naive construction consumes a fresh cat-entangler / cat-disentangler
+    e-bit pair for *each* individual non-local controlled-phase gate.
+
+    Args:
+        n_qubits: total number of logical qubits the QFT acts on.
+        n_devices: number of devices (communication qubits) available.
+        device_size: number of data qubits per device.
+
+    Returns:
+        QuantumCircuit: the naively distributed QFT circuit with registers
+        `dev0`, `dev1`, ..., `q_comm`, and classical register `cl_comm`.
+        Returns None if `n_qubits` exceeds `n_devices * device_size`.
+    """
+    if n_qubits > n_devices * device_size:
+        print("not enough device space")
+        return
+
+    c = ClassicalRegister(1, "cl_comm")
+    qc = QuantumCircuit(c)
+
+    full_devices = min(n_qubits // device_size, n_devices)
+    remainder = n_qubits % device_size
+
+    for i in range(full_devices):
+        qc.add_register(QuantumRegister(device_size, f"dev{i}"))
+
+    if full_devices < n_devices and remainder > 0:
+        qc.add_register(QuantumRegister(remainder, f"dev{full_devices}"))
+
+    qc.add_register(QuantumRegister(n_devices, "q_comm"))
+
+    for dev_idx, qreg in enumerate(qc.qregs[:-1]):
+        for i, idx_qubit in enumerate(qreg):
+            angle_coeff = 1
+            qc.h(idx_qubit)
+
+            # Local controlled-phase rotations to later qubits on the same device.
+            for next_qubit in qreg[i + 1:]:
+                qc.cp(pi / (2 ** angle_coeff), idx_qubit, next_qubit)
+                angle_coeff += 1
+
+            # Naive remote controlled-phase rotations: one e-bit per non-local gate.
+            for later_dev_idx, later_dev in enumerate(qc.qregs[dev_idx + 1:-1], dev_idx + 1):
+                for other_qubit in later_dev:
+                    # Cat entangler
+                    qc.h(qc.qregs[-1][dev_idx])
+                    qc.cx(qc.qregs[-1][dev_idx], qc.qregs[-1][later_dev_idx])
+
+                    qc.cx(idx_qubit, qc.qregs[-1][dev_idx])
+                    qc.measure(qc.qregs[-1][dev_idx], c)
+                    with qc.if_test((c, 1)):
+                        qc.x(qc.qregs[-1][dev_idx])
+                        qc.x(qc.qregs[-1][later_dev_idx])
+
+                    # Single remote controlled-phase gate
+                    qc.cp(pi / (2 ** angle_coeff), qc.qregs[-1][later_dev_idx], other_qubit)
+                    angle_coeff += 1
+
+                    # Cat disentangler
+                    qc.h(qc.qregs[-1][later_dev_idx])
+                    qc.measure(qc.qregs[-1][later_dev_idx], c)
+                    with qc.if_test((c, 1)):
+                        qc.z(idx_qubit)
+                        qc.x(qc.qregs[-1][later_dev_idx])
+
+    return qc
