@@ -1,5 +1,5 @@
 """
-dqft: Distributed Quantum Fourier Transform circuits and hardware experiments.
+dqft: Distributed Quantum Fourier Transform circuits and Q-DICE simulation experiments.
 
 This package implements a distributed Quantum Fourier Transform (QFT) that
 spans multiple "devices" (partitions of qubits with no direct native

@@ -56,19 +56,6 @@ def generate_compute_uncompute_circuits(
     """
     Generate the full family of compute-uncompute benchmark circuits for a
     given qubit count (n_qubits >= 2) and device partition.
-
-    Args:
-        n_qubits: number of logical qubits under test (must be >= 2).
-        n_devices: number of devices to distribute the QFT across.
-        device_size: data qubits per device (defaults to a balanced ceiling split).
-        method: partitioning scheme, either ``"gate_packed"`` (default) or
-            ``"naive"``.
-
-    Returns:
-        A list of 2**n_qubits QuantumCircuits, one per computational basis
-        input, each with quantum registers `dev0`, `dev1`, ..., `q_comm`
-        and classical registers `cl_comm` (mid-circuit feed-forward) and
-        `meas` (final measurement, one bit per logical qubit).
     """
     if n_qubits < 2:
         raise ValueError(f"Distributed QFT benchmarks require n_qubits >= 2, got {n_qubits}.")
@@ -112,16 +99,6 @@ def generate_default_benchmark_suite(
 ) -> dict[int, list[QuantumCircuit]]:
     """
     Generate compute-uncompute circuit families for each qubit count in `qubit_sizes`.
-
-    Args:
-        n_devices: number of devices to distribute each QFT across.
-        qubit_sizes: iterable of qubit counts (each >= 2) to generate circuits for.
-        device_size_by_qubits: optional override for qubit-count -> device-size.
-        method: partitioning scheme, either ``"gate_packed"`` (default) or
-            ``"naive"``.
-
-    Returns:
-        Dict mapping n_qubits -> list of benchmark circuits for that size.
     """
     mapping = device_size_by_qubits or {}
     return {
@@ -132,36 +109,16 @@ def generate_default_benchmark_suite(
     }
 
 
-def _uses_ionq_basis(
-    tdist_qft: QuantumCircuit,
-    basis_gates: tuple[str, ...] | list[str] | None = None,
-) -> bool:
-    """Return True if the transpiled circuit targets IonQ's (rx, ry, rz, rzz) basis."""
-    if basis_gates is not None:
-        bset = set(basis_gates)
-        return "rx" in bset and "ry" in bset and "sx" not in bset
-    ops = set(tdist_qft.count_ops().keys())
-    if "rzz" in ops or "rx" in ops or "ry" in ops:
-        return "sx" not in ops
-    return False
-
-
 def build_transpiled_compute_uncompute_batch(
     n_qubits: int,
     tdist_qft: QuantumCircuit,
-    basis_gates: tuple[str, ...] | list[str] | None = None,
 ) -> list[QuantumCircuit]:
     """
-    Build all 2**n_qubits native compute-uncompute circuits from one mapped core.
-
-      - IonQ Forte Enterprise 1 (`rx`, `ry`, `rz`, `rzz`):
-          * Input prep: `rx(pi)` for each 1-bit of x.
-          * Analytic inverse `rz(-angle); h` == `rz(pi - angle); ry(pi/2)`.
-      - IBM Eagle r3 (`x`, `sx`, `rz`, `ecr`):
-          * Input prep: `x` for each 1-bit of x.
-          * Analytic inverse `rz(-angle); h` == `rz(-angle + pi/2); sx; rz(pi/2)`.
+    Build all 2**n_qubits native IonQ (`rx`, `ry`, `rz`, `rzz`) compute-uncompute
+    circuits from one Q-DICE-mapped core:
+      - Input prep: `rx(pi)` for each 1-bit of x.
+      - Analytic inverse `rz(-angle); h` == `rz(pi - angle); ry(pi/2)`.
     """
-    ionq_basis = _uses_ionq_basis(tdist_qft, basis_gates=basis_gates)
     phys_in = tdist_qft.layout.initial_index_layout(filter_ancillas=True)[:n_qubits]
     phys_out = tdist_qft.layout.final_index_layout(filter_ancillas=True)[:n_qubits]
     num_phys = tdist_qft.num_qubits
@@ -176,10 +133,7 @@ def build_transpiled_compute_uncompute_batch(
 
         for i in range(n_qubits):
             if (x >> (n_qubits - 1 - i)) & 1:
-                if ionq_basis:
-                    qc.rx(math.pi, phys_in[i])
-                else:
-                    qc.x(phys_in[i])
+                qc.rx(math.pi, phys_in[i])
         qc.barrier(phys_in)
 
         qc.compose(tdist_qft, qubits=range(num_phys), clbits=[0], inplace=True)
@@ -188,13 +142,8 @@ def build_transpiled_compute_uncompute_batch(
         for i, j in zip(range(n_qubits), range(n_qubits - 1, -1, -1)):
             angle = math.pi * x / (2 ** j)
             q = phys_out[i]
-            if ionq_basis:
-                qc.rz(math.pi - angle, q)
-                qc.ry(math.pi / 2.0, q)
-            else:
-                qc.rz(-angle + math.pi / 2.0, q)
-                qc.sx(q)
-                qc.rz(math.pi / 2.0, q)
+            qc.rz(math.pi - angle, q)
+            qc.ry(math.pi / 2.0, q)
         qc.barrier(phys_out)
 
         for i in range(n_qubits):

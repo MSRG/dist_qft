@@ -1,27 +1,25 @@
 """
 Small standalone demos for e-bit gadgets, distributed QFT circuits, and
-Q-DICE layout mapping on IBM FakeBrisbane.
+Q-DICE layout mapping on 2x IonQ Forte Enterprise 1.
 
 Run with:
     uv run python scripts/demos.py ebit
     uv run python scripts/demos.py qft --n-qubits 4 --device-size 2
-    uv run python scripts/demos.py layout --n-qubits 4 --num-trials 20 --no-draw
+    uv run python scripts/demos.py layout --n-qubits 4 --num-trials 5 --no-draw
 """
 
 from __future__ import annotations
 
 import argparse
 
-from qiskit import ClassicalRegister, QuantumCircuit, QuantumRegister
-from qiskit_ibm_runtime.fake_provider import FakeBrisbane
 from qdice.utils import describe_backend, draw_backend_graph
+from qiskit import ClassicalRegister, QuantumCircuit, QuantumRegister
 
 from dqft import cat_disentangler, cat_entangler, default_device_size, qft_circuit_dist
 from dqft.qdice_adapter import (
     expected_ebit_count,
     map_dqft_circuit,
-    slice_brisbane_backend,
-    wrap_qiskit_backend,
+    stitch_ionq_backend,
 )
 
 
@@ -55,20 +53,19 @@ def _run_layout_demo(
     no_draw: bool,
 ) -> None:
     dev_size = device_size if device_size is not None else default_device_size(n_qubits)
-    backend = FakeBrisbane()
     dist_qft = qft_circuit_dist(n_qubits, n_devices=2, device_size=dev_size)
-    sliced = slice_brisbane_backend(dist_qft.num_qubits, monolithic=wrap_qiskit_backend(backend))
+    stitched = stitch_ionq_backend(n_devices=2)
 
-    print(describe_backend(sliced))
+    print(describe_backend(stitched))
     if not no_draw:
         import matplotlib.pyplot as plt
 
-        draw_backend_graph(sliced)
+        draw_backend_graph(stitched)
         plt.show()
 
     exp_ebits = expected_ebit_count(n_qubits, dev_size, "gate_packed")
     result, audit = map_dqft_circuit(
-        dist_qft, sliced, expected_ebits=exp_ebits, num_trials=num_trials, seed=seed
+        dist_qft, stitched, expected_ebits=exp_ebits, num_trials=num_trials, seed=seed
     )
     print(f"Best transpiled depth: {result.depth} (over {result.iterations_run} trials)")
     print(f"Layout (virtual -> physical): {result.layout}")
@@ -85,10 +82,10 @@ def main() -> None:
     p_qft.add_argument("--n-qubits", type=int, default=4)
     p_qft.add_argument("--device-size", type=int, default=None)
 
-    p_layout = subparsers.add_parser("layout", help="Run Q-DICE slicing and layout search on FakeBrisbane.")
+    p_layout = subparsers.add_parser("layout", help="Run Q-DICE layout mapping on 2x IonQ Forte Enterprise 1.")
     p_layout.add_argument("--n-qubits", type=int, default=4)
     p_layout.add_argument("--device-size", type=int, default=None)
-    p_layout.add_argument("--num-trials", type=int, default=20)
+    p_layout.add_argument("--num-trials", type=int, default=5)
     p_layout.add_argument("--seed", type=int, default=123456789)
     p_layout.add_argument("--no-draw", action="store_true")
 

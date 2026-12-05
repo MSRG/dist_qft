@@ -1,5 +1,5 @@
 """
-Plotting helpers for distributed QFT circuit experiments and fidelity analyses.
+Plotting helpers for distributed QFT circuit experiments (2x IonQ Forte Enterprise 1).
 """
 
 from __future__ import annotations
@@ -10,15 +10,11 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import FancyBboxPatch
-from qiskit.visualization import plot_circuit_layout
 
 from .circuit import default_device_size
 from .qdice_adapter import IONQ_FORTE_ENTERPRISE_SPECS, stitch_ionq_backend
 
 REGIME_LABELS = {
-    "Chou_et_al": "Hamiltonian (Chou et al.)",
-    "Yan_et_al": "Hamiltonian (Yan et al.)",
-    "IBM_Marrakesh_Calibration": "Hamiltonian (IBM Marrakesh)",
     "Main_et_al": "Entanglement (Main et al., p=0.14)",
     "Tsujimoto_et_al": "Entanglement (Tsujimoto et al., p=0.16)",
     "Pompili_et_al": "Entanglement (Pompili et al., p=0.20)",
@@ -26,10 +22,7 @@ REGIME_LABELS = {
     "none": "Local Baseline (No Extra Link Noise)",
 }
 
-BACKEND_DISPLAY_NAMES = {
-    "ionq_forte_enterprise": f"2x {IONQ_FORTE_ENTERPRISE_SPECS.display_name}",
-    "fake_brisbane": "Sliced IBM FakeBrisbane",
-}
+BACKEND_DISPLAY_NAME = f"2x {IONQ_FORTE_ENTERPRISE_SPECS.display_name}"
 
 
 def _finalize_figure(fig, save_path: str | Path | None = None, show: bool = True):
@@ -344,7 +337,6 @@ def generate_figures(
     output_dir: Path,
     *,
     captured_layout_info=None,
-    ibm_backend=None,
     show: bool = False,
 ):
     """Generate Figures 15 (if layout info available) and 16-19 from `results_data`."""
@@ -353,23 +345,18 @@ def generate_figures(
     gp = results_data.get("gate_packed", {})
     naive = results_data.get("naive", {})
     cfg = results_data.get("config", {})
-    backend_kind = cfg.get("backend_kind", "ionq_forte_enterprise")
-    backend_name = BACKEND_DISPLAY_NAMES.get(backend_kind, cfg.get("base_backend", backend_kind))
     regime = cfg.get("link_regime", "Main_et_al")
     regime_label = REGIME_LABELS.get(regime, regime)
-    label = f"{backend_name} — {regime_label}"
+    label = f"{BACKEND_DISPLAY_NAME} — {regime_label}"
 
     fig15_path = output_dir / "fig15_layout.png"
     if captured_layout_info is not None:
-        captured_circuit, captured_layout, captured_qpu = captured_layout_info
-        if backend_kind == "ionq_forte_enterprise" and captured_layout is not None and captured_qpu is not None:
+        captured_layout, captured_qpu = captured_layout_info
+        if captured_layout is not None and captured_qpu is not None:
             plot_ionq_distributed_layout(
                 captured_qpu, captured_layout, n_qubits=4, save_path=fig15_path, show=show
             )
-        elif captured_circuit is not None and ibm_backend is not None:
-            fig15 = plot_circuit_layout(captured_circuit, ibm_backend, view="physical")
-            _finalize_figure(fig15, save_path=fig15_path, show=show)
-    elif backend_kind == "ionq_forte_enterprise" and "4" in gp and "qdice_layout" in gp["4"]:
+    elif "4" in gp and "qdice_layout" in gp["4"]:
         layout_map = {int(k): v for k, v in gp["4"]["qdice_layout"].items()}
         plot_ionq_distributed_layout(
             stitch_ionq_backend(n_devices=2), layout_map, n_qubits=4, save_path=fig15_path, show=show
@@ -430,7 +417,6 @@ def generate_regime_comparison_figure(
     regime_results: dict[str, dict],
     output_path: Path,
     *,
-    backend_kind: str = "ionq_forte_enterprise",
     show: bool = False,
 ):
     """Compare Gate-Packed vs. Naive fidelity and gate-packing gain across link regimes."""
@@ -473,9 +459,8 @@ def generate_regime_comparison_figure(
     ax2.grid(True, alpha=0.4)
     ax2.legend(fontsize=8, loc="upper right")
 
-    backend_display = BACKEND_DISPLAY_NAMES.get(backend_kind, backend_kind)
     fig.suptitle(
-        f"Distributed QFT Circuit Experiments — {backend_display}",
+        f"Distributed QFT Circuit Experiments — {BACKEND_DISPLAY_NAME}",
         fontsize=13,
         fontweight="bold",
         y=1.01,
