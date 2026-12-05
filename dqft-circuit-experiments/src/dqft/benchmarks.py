@@ -1,52 +1,31 @@
 """
 Benchmark circuit generation for empirically measuring distributed QFT fidelity.
 
-For a fixed number of qubits n, this builds one circuit per computational
+For a fixed number of qubits n >= 2, this builds one circuit per computational
 basis input |x> (x = 0 .. 2**n - 1) that:
 
-  1. Prepares |x> with X gates.
-  2. Applies the distributed QFT (`qft_circuit_dist`).
+  1. Prepares |x> with X (or rx(pi)) gates.
+  2. Applies the distributed QFT (`qft_circuit_dist` or `qft_circuit_dist_naive`).
   3. Applies the *exact* phase corrections that analytically invert the QFT
      for the known input x (rather than re-running an inverse QFT circuit).
-  4. Measures every qubit.
+  4. Measures every data qubit.
 
 Because step 3 undoes the transform analytically, an ideal (noiseless)
 execution of any of these circuits always returns the all-zero bitstring.
-The measured population of the all-zero outcome on real/noisy hardware is
-therefore a direct, per-input proxy for the fidelity of the distributed QFT
-implementation -- this is the "compute-uncompute" fidelity test used
-throughout the analysis scripts.
 """
 
+from __future__ import annotations
+
+import math
 from math import pi
 
-from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
+from qiskit import ClassicalRegister, QuantumCircuit
 
-from .circuit import qft_circuit_dist, qft_circuit_dist_naive
-
-# Device-size split used for each qubit count in the original experiments.
-# device_size is the number of data qubits per device passed to
-# qft_circuit_dist(n_qubits, n_devices=2, device_size=...); the last device
-# absorbs the remainder. n_qubits == 1 is a special case (see below).
-DEFAULT_DEVICE_SIZE_BY_QUBITS = {
-    1: 1,  # trivial: single-qubit QFT is just a Hadamard, no distribution needed
-    2: 1,
-    3: 2,
-    4: 2,
-    5: 3,
-    6: 3,
-    7: 4,
-    8: 4,
-    9: 5,
-    10: 5,
-    11: 6,
-    12: 6,
-}
-
-_DIST_QFT_BUILDERS = {
-    "gate_packed": qft_circuit_dist,
-    "naive": qft_circuit_dist_naive,
-}
+from .circuit import (
+    DIST_QFT_BUILDERS,
+    allocate_device_registers,
+    default_device_size,
+)
 
 
 def _prepare_basis_state(qc: QuantumCircuit, x: int, n_qubits: int) -> None:
@@ -71,18 +50,17 @@ def _apply_exact_inverse_qft_phase_correction(qc: QuantumCircuit, x: int, n_qubi
 def generate_compute_uncompute_circuits(
     n_qubits: int,
     n_devices: int,
-    device_size: int,
+    device_size: int | None = None,
     method: str = "gate_packed",
 ) -> list[QuantumCircuit]:
     """
     Generate the full family of compute-uncompute benchmark circuits for a
-    given qubit count and device partition.
+    given qubit count (n_qubits >= 2) and device partition.
 
     Args:
-        n_qubits: number of logical qubits under test.
+        n_qubits: number of logical qubits under test (must be >= 2).
         n_devices: number of devices to distribute the QFT across.
-        device_size: data qubits per device (passed through to the
-            distributed QFT builder; ignored for the n_qubits == 1 special case).
+        device_size: data qubits per device (defaults to a balanced ceiling split).
         method: partitioning scheme, either ``"gate_packed"`` (default) or
             ``"naive"``.
 
@@ -92,50 +70,28 @@ def generate_compute_uncompute_circuits(
         and classical registers `cl_comm` (mid-circuit feed-forward) and
         `meas` (final measurement, one bit per logical qubit).
     """
-    if method not in _DIST_QFT_BUILDERS:
+    if n_qubits < 2:
+        raise ValueError(f"Distributed QFT benchmarks require n_qubits >= 2, got {n_qubits}.")
+    if method not in DIST_QFT_BUILDERS:
         raise ValueError(
-            f"Unknown method '{method}'. Expected one of {sorted(_DIST_QFT_BUILDERS)}."
+            f"Unknown method '{method}'. Expected one of {sorted(DIST_QFT_BUILDERS)}."
         )
-    builder = _DIST_QFT_BUILDERS[method]
+
+    dev_size = device_size if device_size is not None else default_device_size(n_qubits, n_devices)
+    builder = DIST_QFT_BUILDERS[method]
+    dist_qft = builder(n_qubits, n_devices, dev_size)
     circuits = []
 
     for x in range(2 ** n_qubits):
         c = ClassicalRegister(1, "cl_comm")
         qc = QuantumCircuit(c)
+        allocate_device_registers(qc, n_qubits, n_devices, dev_size)
+        qc.add_register(ClassicalRegister(n_qubits, "meas"))
 
-        if n_qubits == 1:
-            # Trivial case: a single-qubit QFT is just a Hadamard, so we skip
-            # qft_circuit_dist entirely but keep the same register layout as
-            # the other benchmark circuits for consistency downstream.
-            qc.add_register(QuantumRegister(1, "dev0"))
-            qc.add_register(QuantumRegister(1, "dev1"))
-            qc.add_register(QuantumRegister(2, "q_comm"))
-            qc.add_register(ClassicalRegister(n_qubits, "meas"))
-
-            _prepare_basis_state(qc, x, n_qubits)
-            qc.barrier()
-            qc.h(0)
-            qc.barrier()
-        else:
-            # Mirror the register partition that qft_circuit_dist will build,
-            # so the basis-state prep below lines up with the data qubits.
-            full_devices = min(n_qubits // device_size, n_devices)
-            remainder = n_qubits % device_size
-
-            for i in range(full_devices):
-                qc.add_register(QuantumRegister(device_size, f"dev{i}"))
-            if full_devices < n_devices and remainder > 0:
-                qc.add_register(QuantumRegister(remainder, f"dev{full_devices}"))
-            qc.add_register(QuantumRegister(n_devices, "q_comm"))
-            qc.add_register(ClassicalRegister(n_qubits, "meas"))
-
-            _prepare_basis_state(qc, x, n_qubits)
-            qc.barrier()
-            qc = qc.compose(
-                builder(n_qubits, n_devices, device_size),
-                qubits=range(n_qubits + n_devices),
-            )
-            qc.barrier()
+        _prepare_basis_state(qc, x, n_qubits)
+        qc.barrier()
+        qc = qc.compose(dist_qft, qubits=range(n_qubits + n_devices))
+        qc.barrier()
 
         _apply_exact_inverse_qft_phase_correction(qc, x, n_qubits)
         qc.barrier()
@@ -150,30 +106,98 @@ def generate_compute_uncompute_circuits(
 
 def generate_default_benchmark_suite(
     n_devices: int = 2,
-    qubit_sizes: range = range(1, 8),
+    qubit_sizes: range = range(2, 8),
     device_size_by_qubits: dict[int, int] | None = None,
     method: str = "gate_packed",
 ) -> dict[int, list[QuantumCircuit]]:
     """
-    Recreate the benchmark suite used in the original experiments: one
-    family of compute-uncompute circuits for each qubit count in `qubit_sizes`,
-    using the device-size splits in `DEFAULT_DEVICE_SIZE_BY_QUBITS`.
+    Generate compute-uncompute circuit families for each qubit count in `qubit_sizes`.
 
     Args:
         n_devices: number of devices to distribute each QFT across.
-        qubit_sizes: iterable of qubit counts to generate circuits for.
-        device_size_by_qubits: optional override for the default
-            qubit-count -> device-size mapping.
+        qubit_sizes: iterable of qubit counts (each >= 2) to generate circuits for.
+        device_size_by_qubits: optional override for qubit-count -> device-size.
         method: partitioning scheme, either ``"gate_packed"`` (default) or
             ``"naive"``.
 
     Returns:
         Dict mapping n_qubits -> list of benchmark circuits for that size.
     """
-    mapping = device_size_by_qubits or DEFAULT_DEVICE_SIZE_BY_QUBITS
+    mapping = device_size_by_qubits or {}
     return {
         n: generate_compute_uncompute_circuits(
-            n, n_devices, mapping.get(n, (n + n_devices - 1) // n_devices), method=method
+            n, n_devices, mapping.get(n, default_device_size(n, n_devices)), method=method
         )
         for n in qubit_sizes
     }
+
+
+def _uses_ionq_basis(
+    tdist_qft: QuantumCircuit,
+    basis_gates: tuple[str, ...] | list[str] | None = None,
+) -> bool:
+    """Return True if the transpiled circuit targets IonQ's (rx, ry, rz, rzz) basis."""
+    if basis_gates is not None:
+        bset = set(basis_gates)
+        return "rx" in bset and "ry" in bset and "sx" not in bset
+    ops = set(tdist_qft.count_ops().keys())
+    if "rzz" in ops or "rx" in ops or "ry" in ops:
+        return "sx" not in ops
+    return False
+
+
+def build_transpiled_compute_uncompute_batch(
+    n_qubits: int,
+    tdist_qft: QuantumCircuit,
+    basis_gates: tuple[str, ...] | list[str] | None = None,
+) -> list[QuantumCircuit]:
+    """
+    Build all 2**n_qubits native compute-uncompute circuits from one mapped core.
+
+      - IonQ Forte Enterprise 1 (`rx`, `ry`, `rz`, `rzz`):
+          * Input prep: `rx(pi)` for each 1-bit of x.
+          * Analytic inverse `rz(-angle); h` == `rz(pi - angle); ry(pi/2)`.
+      - IBM Eagle r3 (`x`, `sx`, `rz`, `ecr`):
+          * Input prep: `x` for each 1-bit of x.
+          * Analytic inverse `rz(-angle); h` == `rz(-angle + pi/2); sx; rz(pi/2)`.
+    """
+    ionq_basis = _uses_ionq_basis(tdist_qft, basis_gates=basis_gates)
+    phys_in = tdist_qft.layout.initial_index_layout(filter_ancillas=True)[:n_qubits]
+    phys_out = tdist_qft.layout.final_index_layout(filter_ancillas=True)[:n_qubits]
+    num_phys = tdist_qft.num_qubits
+    cl_comm = tdist_qft.cregs[0]
+
+    circuits: list[QuantumCircuit] = []
+    for x in range(2 ** n_qubits):
+        qc = QuantumCircuit(num_phys)
+        qc.add_register(ClassicalRegister(len(cl_comm), cl_comm.name))
+        meas_reg = ClassicalRegister(n_qubits, "meas")
+        qc.add_register(meas_reg)
+
+        for i in range(n_qubits):
+            if (x >> (n_qubits - 1 - i)) & 1:
+                if ionq_basis:
+                    qc.rx(math.pi, phys_in[i])
+                else:
+                    qc.x(phys_in[i])
+        qc.barrier(phys_in)
+
+        qc.compose(tdist_qft, qubits=range(num_phys), clbits=[0], inplace=True)
+        qc.barrier(phys_out)
+
+        for i, j in zip(range(n_qubits), range(n_qubits - 1, -1, -1)):
+            angle = math.pi * x / (2 ** j)
+            q = phys_out[i]
+            if ionq_basis:
+                qc.rz(math.pi - angle, q)
+                qc.ry(math.pi / 2.0, q)
+            else:
+                qc.rz(-angle + math.pi / 2.0, q)
+                qc.sx(q)
+                qc.rz(math.pi / 2.0, q)
+        qc.barrier(phys_out)
+
+        for i in range(n_qubits):
+            qc.measure(phys_out[i], meas_reg[i])
+        circuits.append(qc)
+    return circuits

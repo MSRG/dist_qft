@@ -1,22 +1,23 @@
 """
-Smoke tests for circuit construction. These only check structural
-properties (register names, qubit/circuit counts) -- they don't run any
-simulation, so they're fast and require no IBM Quantum credentials.
+Smoke tests for circuit construction and noiseless compute-uncompute fidelity.
 
 Run with:
-    pytest tests/
+    uv run pytest
 """
 
+import pytest
 from qiskit_aer import AerSimulator
 
 from dqft import (
-    cat_entangler,
     cat_disentangler,
+    cat_entangler,
+    default_device_size,
+    generate_compute_uncompute_circuits,
+    generate_default_benchmark_suite,
     qft_circuit_dist,
     qft_circuit_dist_naive,
 )
 from dqft.analysis import clean_counts
-from dqft.benchmarks import generate_compute_uncompute_circuits, generate_default_benchmark_suite
 
 
 def test_cat_entangler_shape():
@@ -60,17 +61,17 @@ def test_generate_compute_uncompute_circuits_count():
         assert len(qc.cregs[-1]) == 3
 
 
-def test_generate_compute_uncompute_circuits_single_qubit_case():
-    circuits = generate_compute_uncompute_circuits(n_qubits=1, n_devices=2, device_size=1)
-    assert len(circuits) == 2
+def test_generate_compute_uncompute_rejects_single_qubit():
+    with pytest.raises(ValueError, match="n_qubits >= 2"):
+        generate_compute_uncompute_circuits(n_qubits=1, n_devices=2, device_size=1)
 
 
 def test_generate_default_benchmark_suite_sizes():
-    suite = generate_default_benchmark_suite(qubit_sizes=range(1, 4))
-    assert set(suite.keys()) == {1, 2, 3}
-    assert len(suite[1]) == 2
+    suite = generate_default_benchmark_suite(qubit_sizes=range(2, 5))
+    assert set(suite.keys()) == {2, 3, 4}
     assert len(suite[2]) == 4
     assert len(suite[3]) == 8
+    assert len(suite[4]) == 16
 
 
 def test_naive_vs_gate_packed_ebit_counts():
@@ -88,9 +89,9 @@ def test_naive_vs_gate_packed_ebit_counts():
 def test_noiseless_compute_uncompute_both_methods():
     sim = AerSimulator()
     for method in ("gate_packed", "naive"):
-        for n in (1, 2, 3, 4):
+        for n in (2, 3, 4):
             circs = generate_compute_uncompute_circuits(
-                n_qubits=n, n_devices=2, device_size=(n + 1) // 2, method=method
+                n_qubits=n, n_devices=2, device_size=default_device_size(n), method=method
             )
             result = sim.run(circs, shots=50, seed_simulator=7).result()
             ideal = "0" * n

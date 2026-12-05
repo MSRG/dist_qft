@@ -2,8 +2,8 @@
 IBM Quantum Runtime connection and job submission helpers.
 
 Credentials are read from environment variables -- never hardcode an API
-token in source control. Set these before running any hardware script
-(see .env.example):
+token in source control. Supply a `.env` file (or export directly) before
+running any hardware script:
 
     IBM_QUANTUM_TOKEN     - your IBM Quantum API token
     IBM_QUANTUM_INSTANCE  - your IBM Cloud CRN / instance string
@@ -41,8 +41,8 @@ def get_runtime_service(account_name: str | None = None) -> QiskitRuntimeService
             raise RuntimeError(
                 "No saved IBM Quantum account named "
                 f"'{account_name}' was found, and IBM_QUANTUM_TOKEN / "
-                "IBM_QUANTUM_INSTANCE are not set. Copy .env.example to .env, "
-                "fill in your credentials, and load it before running this script."
+                "IBM_QUANTUM_INSTANCE are not set. Create a .env file with "
+                "your credentials and load it before running this script."
             )
         QiskitRuntimeService.save_account(token=token, instance=instance, name=account_name)
         return QiskitRuntimeService(name=account_name)

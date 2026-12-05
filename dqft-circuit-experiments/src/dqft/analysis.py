@@ -34,7 +34,7 @@ def group_counts_by_qubit_size(cleaned_counts_list: list, size_order: list) -> d
     Group a flat list of per-circuit counts into per-qubit-size buckets.
 
     `size_order` gives the qubit sizes in the order their circuits were
-    submitted, e.g. [1, 7, 6, 5, 4, 3, 2]. Each size n contributes 2**n
+    submitted, e.g. [7, 6, 5, 4, 3, 2]. Each size n contributes 2**n
     circuits (one per computational basis input), consumed from the front
     of `cleaned_counts_list` in order.
 
@@ -69,21 +69,4 @@ def compute_fidelity_by_size(size_grouped_counts: dict) -> dict:
         ideal_key = "0" * size
         fidelity_ratio = counts.get(ideal_key, 0) / total_shots
         fidelities[size] = round(fidelity_ratio * 100, 2)
-    return fidelities
-
-
-def compute_success_fidelity_series(counts_list: list, ideal_bitstring: str) -> list:
-    """
-    Compute a per-circuit success fidelity (percentage of shots matching
-    `ideal_bitstring` out of all shots) across a list of raw counts dicts.
-
-    Useful for a single fixed-size sweep (e.g. one qubit count run across
-    many input states), as opposed to `compute_fidelity_by_size` which
-    groups multiple qubit sizes together.
-    """
-    fidelities = []
-    for counts in counts_list:
-        pos_counts = counts.get(ideal_bitstring, 0)
-        total_counts = sum(counts.values())
-        fidelities.append((pos_counts * 100) / total_counts if total_counts else 0.0)
     return fidelities

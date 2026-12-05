@@ -7,18 +7,24 @@ name = "dqft"
 version = "0.1.0"
 description = "Distributed Quantum Fourier Transform circuit experiments (simulation and hardware)"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.10,<3.13"
 license = { text = "MIT" }
 dependencies = [
-    "qiskit>=1.0",
-    "qiskit-aer",
-    "qiskit-ibm-runtime",
+    "qiskit>=1.0,<2.0",
+    "qiskit-aer<0.16",
+    "qiskit-ibm-runtime<0.40",
     "qdice-emulator",
-    "pylatexenc",
-    "networkx",
     "matplotlib",
     "numpy",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.uv.sources]
+qdice-emulator = { git = "https://github.com/MSRG/Q-DICE.git", rev = "32bacec2fd16d43eef301e8a02b0978bdfe1124b" }
 
 [tool.setuptools.packages.find]
 where = ["src"]

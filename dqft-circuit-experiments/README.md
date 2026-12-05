@@ -15,67 +15,73 @@ interconnect noise modeling are powered by the **Q-DICE** framework
 
 ```
 src/dqft/
-├── ebit.py           # cat-entangler / cat-disentangler gadgets
-├── circuit.py        # gate-packed & naive distributed QFT circuit builders
-├── benchmarks.py     # compute-uncompute fidelity benchmark circuit generation
+├── circuit.py        # cat-entangler/disentangler primitives + gate-packed & naive dQFT builders
+├── benchmarks.py     # compute-uncompute benchmark circuit & transpiled batch generation
 ├── qdice_adapter.py  # Q-DICE adapter (stitched IonQ Forte Enterprise 1 & sliced FakeBrisbane)
 ├── hardware.py       # IBM Quantum Runtime connection & job submission
 ├── analysis.py       # counts cleaning + fidelity computation
-└── plotting.py       # shared plotting helpers
+└── plotting.py       # experiment & figure plotting helpers (Figs. 15-19 + regime comparison)
 
 scripts/
-├── demo_ebit_pairs.py               # minimal e-bit gadget usage example
-├── demo_distributed_qft.py          # build & draw a small distributed QFT circuit
-├── run_layout_experiment.py         # Q-DICE slicing & layout search demo
-├── submit_hardware_job.py           # map via Q-DICE & submit to real hardware
-├── analyze_hardware_results.py      # fetch a job's results & compute fidelity
-└── run_circuit_experiments.py       # run distributed QFT circuit experiments (Figs. 15-19)
+├── demos.py                  # ebit / qft / layout demos
+├── hardware_job.py           # submit & analyze real IBM Quantum Runtime jobs
+└── run_circuit_experiments.py # run distributed QFT circuit experiments (Figs. 15-19)
 
 results/
-└── circuit_experiments/             # circuit experiment results & Figs. 15-19
+└── circuit_experiments/      # circuit experiment results & Figs. 15-19
 
 tests/
 ├── test_circuits.py                 # structural & noiseless smoke tests
-└── test_circuit_experiments.py      # circuit experiment slicing, mapping, and link-noise tests
+└── test_circuit_experiments.py      # parameterized IonQ & FakeBrisbane Q-DICE tests
 ```
 
 ## Setup
 
-Install dependencies including `qdice-emulator` (`https://github.com/MSRG/Q-DICE`):
+Dependencies—including `qdice-emulator` pinned to a specific commit of
+`https://github.com/MSRG/Q-DICE` via `[tool.uv.sources]`—are declared in
+`pyproject.toml`. From `dqft-circuit-experiments/`, run:
 
 ```bash
-pip install -e .
-pip install git+https://github.com/MSRG/Q-DICE.git
+uv sync
 ```
 
-For real IBM Quantum hardware submission (`submit_hardware_job.py` /
-`analyze_hardware_results.py`), set `IBM_QUANTUM_TOKEN` and
-`IBM_QUANTUM_INSTANCE` in your environment (never commit tokens to source).
+For real IBM Quantum hardware submission (`scripts/hardware_job.py`), create a
+user-supplied `.env` file (never commit tokens to source) with:
+
+```bash
+IBM_QUANTUM_TOKEN=<your-token>
+IBM_QUANTUM_INSTANCE=<your-crn-or-instance>
+# IBM_QUANTUM_ACCOUNT=dqft  # optional
+```
 
 ## Usage
 
 ```bash
 # No hardware/credentials needed:
-python scripts/demo_ebit_pairs.py
-python scripts/demo_distributed_qft.py
-python scripts/run_layout_experiment.py --no-draw
-python scripts/run_circuit_experiments.py                                         # default: 2x IonQ Forte Enterprise 1 (Main_et_al)
-python scripts/run_circuit_experiments.py --regimes Main_et_al Pompili_et_al      # IonQ multi-regime entanglement comparison
-python scripts/run_circuit_experiments.py --backend fake_brisbane --regimes Chou_et_al Main_et_al
+uv run python scripts/demos.py ebit
+uv run python scripts/demos.py qft
+uv run python scripts/demos.py layout --no-draw
+uv run python scripts/run_circuit_experiments.py                                         # default: 2x IonQ Forte Enterprise 1 (Main_et_al)
+uv run python scripts/run_circuit_experiments.py --regimes Main_et_al Pompili_et_al      # IonQ multi-regime entanglement comparison
+uv run python scripts/run_circuit_experiments.py --backend fake_brisbane --regimes Chou_et_al Main_et_al
 
-# Requires IBM Quantum credentials:
-python scripts/submit_hardware_job.py --backend ibm_brisbane --shots 200
-python scripts/analyze_hardware_results.py --job-id <job-id-from-above>
+# Run tests:
+uv run pytest
+
+# Requires user-supplied .env with IBM Quantum credentials:
+uv run --env-file .env python scripts/hardware_job.py submit --backend ibm_brisbane --shots 200
+uv run --env-file .env python scripts/hardware_job.py analyze --job-id <job-id-from-above>
 ```
 
 ## How it works
 
-1. **`ebit.py` / `circuit.py`** — builds both gate-packed (`qft_circuit_dist`)
-   and naive (`qft_circuit_dist_naive`) distributed QFT circuits using
-   cat-entangler / cat-disentangler e-bit gadgets.
-2. **`benchmarks.py`** — wraps the distributed QFT in compute-uncompute
-   circuits (one per basis input `|x>`) whose ideal noiseless output is always
-   the all-zero bitstring.
+1. **`circuit.py`** — defines the cat-entangler / cat-disentangler primitives
+   and builds both gate-packed (`qft_circuit_dist`) and naive
+   (`qft_circuit_dist_naive`) distributed QFT circuits.
+2. **`benchmarks.py`** — wraps the distributed QFT ($n \ge 2$) in
+   compute-uncompute circuits (one per basis input `|x>`) whose ideal noiseless
+   output is always the all-zero bitstring, and builds native-gate batches from
+   a single mapped core.
 3. **`qdice_adapter.py`** — provides the backend-specific glue for Q-DICE:
    - **IonQ Forte Enterprise 1 (default)**: `build_ionq_qpu()` /
      `stitch_ionq_backend()` construct two 36-qubit all-to-all trapped-ion
@@ -92,9 +98,9 @@ python scripts/analyze_hardware_results.py --job-id <job-id-from-above>
      channels.
    - `map_dqft_circuit()` maps circuits onto either backend via
      `qdice.distributed_aware_mapping()`.
-4. **`run_circuit_experiments.py`** — sweeps QFT size $n = 1, 2, \dots$
-   until average fidelity drops below 1% and generates Figures 15–19 plus a
-   cross-regime comparison plot.
+4. **`run_circuit_experiments.py` / `plotting.py`** — sweeps QFT size
+   $n = 2, 3, \dots$ until average fidelity drops below 1% and generates
+   Figures 15–19 plus a cross-regime comparison plot.
 5. **`hardware.py` / `analysis.py`** — submit Q-DICE-mapped circuits to real
    IBM Quantum Runtime hardware and compute per-size fidelities.
 
@@ -166,10 +172,9 @@ extensions/divergences:
    - `map_dqft_circuit()` invokes `distributed_aware_mapping(..., num_iterations=1)`
      across `num_trials` seeds, rejects any illegal cross-boundary gates, and
      strictly prefers layouts whose nonlocal `ecr` count equals the theoretical
-     e-bit count (`expected_ebits`). For $n = 1\text{–}9$ (`gate_packed`) and
-     $n = 1\text{–}10$ (`naive`), exact e-bit counts are achieved with zero
+     e-bit count (`expected_ebits`). For $n = 2\text{–}9$ (`gate_packed`) and
+     $n = 2\text{–}10$ (`naive`), exact e-bit counts are achieved with zero
      bridge SWAPs; at $n \ge 10$ (`gate_packed`), SABRE still inserts
      cross-bridge SWAPs (e.g., 15 vs. 5 bridge `ecr` gates at $n=10$), so
      `map_dqft_circuit()` falls back to minimum `(nonlocal_2q_gates, depth)` and
      logs the exact bridge gate count in `circuit_experiment_results.json`.
-
