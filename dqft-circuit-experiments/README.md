@@ -7,7 +7,7 @@ are implemented via cat-entangler / cat-disentangler gate teleportation gadgets
 over shared entangled ("e-bit") pairs (Vernec, Silver, & Jacobsen,
 arXiv:2606.18494v2).
 
-Distributed QPU slicing, boundary-aware layout mapping, and nonlocal
+Distributed QPU stitching/slicing, boundary-aware layout mapping, and nonlocal
 interconnect noise modeling are powered by the **Q-DICE** framework
 (`qdice-emulator`, Silver, Vernec, & Jacobsen, arXiv:2606.11340).
 
@@ -18,7 +18,7 @@ src/dqft/
 ├── ebit.py           # cat-entangler / cat-disentangler gadgets
 ├── circuit.py        # gate-packed & naive distributed QFT circuit builders
 ├── benchmarks.py     # compute-uncompute fidelity benchmark circuit generation
-├── qdice_adapter.py  # thin FakeBrisbane <-> Q-DICE adapter (slicing, noise, mapping)
+├── qdice_adapter.py  # Q-DICE adapter (stitched IonQ Forte Enterprise 1 & sliced FakeBrisbane)
 ├── hardware.py       # IBM Quantum Runtime connection & job submission
 ├── analysis.py       # counts cleaning + fidelity computation
 └── plotting.py       # shared plotting helpers
@@ -59,7 +59,9 @@ For real IBM Quantum hardware submission (`submit_hardware_job.py` /
 python scripts/demo_ebit_pairs.py
 python scripts/demo_distributed_qft.py
 python scripts/run_layout_experiment.py --no-draw
-python scripts/run_circuit_experiments.py --regimes Chou_et_al Main_et_al
+python scripts/run_circuit_experiments.py                                         # default: 2x IonQ Forte Enterprise 1 (Main_et_al)
+python scripts/run_circuit_experiments.py --regimes Main_et_al Pompili_et_al      # IonQ multi-regime entanglement comparison
+python scripts/run_circuit_experiments.py --backend fake_brisbane --regimes Chou_et_al Main_et_al
 
 # Requires IBM Quantum credentials:
 python scripts/submit_hardware_job.py --backend ibm_brisbane --shots 200
@@ -74,10 +76,22 @@ python scripts/analyze_hardware_results.py --job-id <job-id-from-above>
 2. **`benchmarks.py`** — wraps the distributed QFT in compute-uncompute
    circuits (one per basis input `|x>`) whose ideal noiseless output is always
    the all-zero bitstring.
-3. **`qdice_adapter.py`** — wraps IBM's `FakeBrisbane` into a `qdice.QPUBackend`,
-   slices virtual QPUs via `qdice.slice_qpu()`, maps circuits via
-   `qdice.distributed_aware_mapping()`, and merges calibrated intra-QPU noise
-   with Q-DICE's Hamiltonian- or entanglement-mediated nonlocal link channels.
+3. **`qdice_adapter.py`** — provides the backend-specific glue for Q-DICE:
+   - **IonQ Forte Enterprise 1 (default)**: `build_ionq_qpu()` /
+     `stitch_ionq_backend()` construct two 36-qubit all-to-all trapped-ion
+     `qdice.QPUBackend`s (`dev0`: `0..35`, `dev1`: `36..71`) stitched via
+     `qdice.stitch_qpus()` across photonic link `(0, 36)`, and
+     `build_ionq_base_noise_model()` / `build_ionq_qdice_noise_model()` merge
+     calibrated intra-QPU noise (99.95% 1Q, 99.6% 2Q `rzz`, 99.61% SPAM,
+     $T_1 = 10\,\text{s}$, $T_2 = 1\,\text{s}$) with Q-DICE's
+     entanglement-mediated link channels (`Main_et_al`, `Pompili_et_al`, etc.).
+   - **IBM FakeBrisbane (optional)**: `wrap_qiskit_backend()` /
+     `slice_brisbane_backend()` wrap `FakeBrisbane` and slice virtual QPUs via
+     `qdice.slice_qpu()`, and `build_qdice_noise_model()` merges symmetrized
+     local noise with Q-DICE's Hamiltonian- or entanglement-mediated link
+     channels.
+   - `map_dqft_circuit()` maps circuits onto either backend via
+     `qdice.distributed_aware_mapping()`.
 4. **`run_circuit_experiments.py`** — sweeps QFT size $n = 1, 2, \dots$
    until average fidelity drops below 1% and generates Figures 15–19 plus a
    cross-regime comparison plot.
@@ -86,18 +100,20 @@ python scripts/analyze_hardware_results.py --job-id <job-id-from-above>
 
 ## Divergences & Extensions from Upstream Q-DICE
 
-The upstream `qdice-emulator` package (`MSRG/Q-DICE`) focuses on core slicing,
-nonlocal link Kraus channels, and boundary-aware mapping, intentionally leaving
-vendor SDK integration as an extension point. To reproduce the IBM Brisbane
-hardware experiments faithfully, `qdice_adapter.py` and
-`run_circuit_experiments.py` introduce five specific extensions/divergences:
+The upstream `qdice-emulator` package (`MSRG/Q-DICE`) focuses on core
+slicing/stitching, nonlocal link Kraus channels, and boundary-aware mapping,
+intentionally leaving vendor SDK integration as an extension point.
+`qdice_adapter.py` and `run_circuit_experiments.py` introduce five specific
+extensions/divergences:
 
-1. **Qiskit `FakeBrisbane` ingestion & compact 3-way slicing (`slice_brisbane_backend`)**
+1. **Backend ingestion, IonQ stitching (`stitch_ionq_backend`), and compact Brisbane slicing (`slice_brisbane_backend`)**
    - Upstream Q-DICE provides a framework-agnostic `QPUBackend` dataclass with
-     no built-in Qiskit backend loader. `wrap_qiskit_backend()` extracts
-     `FakeBrisbane`'s 127 qubits, coupling map, and Eagle r3 basis gates
-     (`ecr`, `id`, `rz`, `sx`, `x`).
-   - Rather than partitioning the chip into two full halves (`0..70` and
+     no built-in Qiskit or IonQ loader. `build_ionq_qpu()` +
+     `stitch_ionq_backend()` build and stitch two 36-qubit all-to-all IonQ
+     Forte Enterprise 1 QPUs via `qdice.stitch_qpus()`, while
+     `wrap_qiskit_backend()` extracts `FakeBrisbane`'s 127 qubits, coupling
+     map, and Eagle r3 basis gates (`ecr`, `id`, `rz`, `sx`, `x`).
+   - For `FakeBrisbane`, rather than partitioning the chip into two full halves (`0..70` and
      `71..126`), `slice_brisbane_backend()` calls `qdice.slice_qpu()` with three
      partitions—compact connected subgraphs `dev0` (around port `66`) and `dev1`
      (around port `73`) sized to the circuit, plus a disconnected `unused`
@@ -106,14 +122,16 @@ hardware experiments faithfully, `qdice_adapter.py` and
      placements 10+ hops from the bridge that blow up SWAP depth and active
      qubit count.
 
-2. **Hybrid intra-QPU + nonlocal noise model (`build_qdice_noise_model`)**
+2. **Hybrid intra-QPU + nonlocal noise model (`build_ionq_qdice_noise_model` / `build_qdice_noise_model`)**
    - Upstream `qdice.build_density_matrix_noise_model()` starts from an empty
      `NoiseModel()` and injects errors *only* on nonlocal edges, leaving all
      local gates and measurements ideal.
-   - By default, `build_qdice_noise_model()` starts from
-     `NoiseModel.from_backend(FakeBrisbane())` to retain calibrated local
-     single-qubit, two-qubit, reset, and readout noise inside each virtual QPU,
-     and replaces only the on-chip `ecr` error on the bridge `(66, 73)` with
+   - By default, `build_ionq_qdice_noise_model()` attaches calibrated IonQ Forte
+     Enterprise 1 thermal + depolarizing + SPAM errors (`build_ionq_base_noise_model()`)
+     and replaces only the nonlocal `rzz` error on `(0, 36)` with Q-DICE's
+     `entanglement_link_kraus()` channel (`Main_et_al`, `Pompili_et_al`, etc.);
+     similarly, `build_qdice_noise_model()` starts from
+     `NoiseModel.from_backend(FakeBrisbane())` and replaces `(66, 73)` with
      Q-DICE's `hamiltonian_link_kraus()` or `entanglement_link_kraus()` channel.
      Pass `--link-only` to `run_circuit_experiments.py` to disable local
      noise and delegate directly to `qdice.build_density_matrix_noise_model()`.

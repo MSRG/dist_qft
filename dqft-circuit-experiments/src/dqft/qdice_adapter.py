@@ -1,13 +1,18 @@
 """
-Thin Qiskit-to-Q-DICE adapter for distributed QFT experiments on IBM Brisbane.
+Thin Qiskit-to-Q-DICE adapter for distributed QFT circuit experiments.
 
-Delegates QPU slicing, nonlocal link noise channels, and boundary-aware layout
-mapping to `qdice` (arXiv:2606.11340), providing only the vendor-specific glue
-that Q-DICE leaves as extension points:
-  1. Wrapping `FakeBrisbane` into a `qdice.QPUBackend` and slicing compact
-     2-QPU partitions around the nonlocal bridge `(66, 73)`.
-  2. Merging calibrated intra-QPU `FakeBrisbane` noise (symmetrized to match
-     Q-DICE's undirected edges) with Q-DICE's nonlocal link Kraus channel.
+Delegates QPU stitching/slicing, nonlocal link noise channels, and
+boundary-aware layout mapping to `qdice` (arXiv:2606.11340), providing only
+the backend-specific glue that Q-DICE leaves as extension points:
+  1. Distributed QPU topologies:
+     - **IonQ Forte Enterprise 1** (`qdice.stitch_qpus`): stitches two 36-qubit
+       all-to-all trapped-ion QPUs (`dev0`: 0..35, `dev1`: 36..71) connected
+       solely by an entanglement-mediated photonic interconnect `(0, 36)`.
+     - **IBM FakeBrisbane** (`qdice.slice_qpu`): wraps `FakeBrisbane` into a
+       `qdice.QPUBackend` and slices compact 2-QPU partitions around `(66, 73)`.
+  2. Merging calibrated intra-QPU noise (IonQ Forte Enterprise 1 thermal +
+     depolarizing + SPAM, or symmetrized `FakeBrisbane` noise) with Q-DICE's
+     nonlocal link Kraus channels.
   3. Auditing `qdice.distributed_aware_mapping()` trials for partition
      compliance and minimum nonlocal bridge gate count.
 """
@@ -16,10 +21,18 @@ from __future__ import annotations
 
 import copy
 import math
+from dataclasses import dataclass
 from typing import Dict, Optional, Sequence, Tuple, Union
 
 from qiskit import QuantumCircuit
-from qiskit_aer.noise import NoiseModel, QuantumError
+from qiskit.quantum_info import average_gate_fidelity
+from qiskit_aer.noise import (
+    NoiseModel,
+    QuantumError,
+    ReadoutError,
+    depolarizing_error,
+    thermal_relaxation_error,
+)
 from qiskit_ibm_runtime.fake_provider import FakeBrisbane
 
 from qdice import (
@@ -34,10 +47,50 @@ from qdice import (
     hamiltonian_link_kraus,
     hardware_delay_duration,
     slice_qpu,
+    stitch_qpus,
 )
+from qdice.qpu_backend import QubitProperties
 
 BRISBANE_COMM_PORTS: Tuple[int, int] = (66, 73)
 BRISBANE_NONLOCAL_EDGE: Tuple[int, int] = (66, 73)
+
+_KNOWN_2Q_BASIS_GATES: Tuple[str, ...] = ("rzz", "rxx", "ecr", "cx", "cz")
+
+
+@dataclass(frozen=True)
+class IonQBackendSpecs:
+    """
+    Published hardware specifications for IonQ Forte Enterprise 1
+    (`ionq.qpu.forte-enterprise-1`), IonQ's flagship generally available
+    trapped-ion hardware backend (#AQ 36, 36 all-to-all physical qubits).
+
+    Sources: IonQ / Microsoft Azure Quantum hardware target specifications
+    for `ionq.qpu.forte-enterprise-1`:
+      - 36 trapped-ion Yb-171 qubits with all-to-all intra-QPU connectivity
+      - T1 = 10-100 s (conservative 10 s), T2 ~ 1 s
+      - 1Q gate time = 135 us, average 1Q fidelity = 99.95% (SPAM-corrected)
+      - 2Q gate time = 600 us, average 2Q fidelity = 99.6% (native ZZ gate)
+      - SPAM fidelity = 99.61% (readout error = 0.39%)
+    """
+
+    backend_name: str = "ionq.qpu.forte-enterprise-1"
+    display_name: str = "IonQ Forte Enterprise 1"
+    qubits_per_qpu: int = 36
+    algorithmic_qubits: int = 36
+    t1_s: float = 10.0
+    t2_s: float = 1.0
+    gate_time_1q_s: float = 135e-6
+    gate_time_2q_s: float = 600e-6
+    fidelity_1q: float = 0.9995
+    fidelity_2q: float = 0.996
+    fidelity_spam: float = 0.9961
+    basis_gates: Tuple[str, ...] = ("id", "rx", "ry", "rz", "rzz")
+    two_qubit_gate: str = "rzz"
+
+
+IONQ_FORTE_ENTERPRISE_SPECS = IonQBackendSpecs()
+IONQ_FORTE_COMM_PORTS: Tuple[int, int] = (0, IONQ_FORTE_ENTERPRISE_SPECS.qubits_per_qpu)
+IONQ_FORTE_NONLOCAL_EDGE: Tuple[int, int] = IONQ_FORTE_COMM_PORTS
 
 # Compact connected subgraphs around ports 66 (dev0) and 73 (dev1) on Brisbane.
 _BRISBANE_POOLS: Dict[int, Dict[str, set[int]]] = {
@@ -123,7 +176,7 @@ def build_brisbane_base_noise_model(backend=None) -> NoiseModel:
 def _resolve_link_error(
     link_reference: Optional[str],
     link_params: Optional[LinkParams],
-    local_ecr_ns: float = 660.0,
+    local_2q_ns: float = 660.0,
 ) -> Tuple[Optional[LinkParams], Optional[QuantumError], dict]:
     if link_params is None and link_reference is None:
         return None, None, {"link_reference": None, "link_type": "Brisbane_OnChip_Only"}
@@ -142,7 +195,7 @@ def _resolve_link_error(
             "gamma_amp_damp": round(1.0 - math.exp(-t_us / params.t1_us), 6),
             "lambda_phase_damp": round(1.0 - math.exp(-t_us / params.t2_us), 6),
             "hardware_mode_delay_ns": round(
-                hardware_delay_duration(params.t_link_ns, local_ecr_ns), 2
+                hardware_delay_duration(params.t_link_ns, local_2q_ns), 2
             ),
         }
         return params, QuantumError(sq.tensor(sq)), meta
@@ -167,14 +220,17 @@ def build_qdice_noise_model(
     base_noise_model: Optional[NoiseModel] = None,
     nonlocal_edges: Sequence[Tuple[int, int]] = (BRISBANE_NONLOCAL_EDGE,),
     nonlocal_gate_name: str = "ecr",
+    local_2q_ns: float = 660.0,
     include_local_noise: bool = True,
 ) -> Tuple[NoiseModel, dict]:
     """
-    Assemble an Aer `NoiseModel` combining intra-QPU `FakeBrisbane` noise with
-    Q-DICE's nonlocal link noise on `nonlocal_edges` (or pure Q-DICE link noise
-    via `build_density_matrix_noise_model()` when `include_local_noise=False`).
+    Assemble an Aer `NoiseModel` combining intra-QPU noise with Q-DICE's
+    nonlocal link noise on `nonlocal_edges` (or pure Q-DICE link noise via
+    `build_density_matrix_noise_model()` when `include_local_noise=False`).
     """
-    params, link_err, meta = _resolve_link_error(link_reference, link_params)
+    params, link_err, meta = _resolve_link_error(
+        link_reference, link_params, local_2q_ns=local_2q_ns
+    )
     meta.update(
         include_local_noise=include_local_noise,
         nonlocal_edges=[list(e) for e in nonlocal_edges],
@@ -212,17 +268,188 @@ def build_qdice_noise_model(
     return nm, meta
 
 
+def _calibrated_thermal_depol_error(
+    t1_s: float,
+    t2_s: float,
+    gate_time_s: float,
+    target_fidelity: float,
+    num_qubits: int,
+) -> QuantumError:
+    """
+    Build a `num_qubits`-qubit thermal relaxation error composed with a
+    depolarizing channel sized so the combined channel achieves exact average
+    gate fidelity `target_fidelity`.
+    """
+    th_1q = thermal_relaxation_error(t1_s, t2_s, gate_time_s)
+    th = th_1q if num_qubits == 1 else th_1q.tensor(th_1q)
+    f_th = float(average_gate_fidelity(th.to_quantumchannel()))
+    if target_fidelity >= f_th:
+        return th
+    dim = 2 ** num_qubits
+    p_depol = min(max((f_th - target_fidelity) / (f_th - 1.0 / dim), 0.0), 1.0)
+    return th.compose(depolarizing_error(p_depol, num_qubits))
+
+
+def build_ionq_qpu(
+    specs: IonQBackendSpecs = IONQ_FORTE_ENTERPRISE_SPECS,
+) -> QPUBackend:
+    """
+    Construct a single monolithic `qdice.QPUBackend` modeling IonQ Forte
+    Enterprise 1 (`ionq.qpu.forte-enterprise-1`): 36 all-to-all trapped-ion
+    qubits with calibrated coherence, gate, and SPAM parameters.
+    """
+    n = specs.qubits_per_qpu
+    all_to_all_edges = [(i, j) for i in range(n) for j in range(i + 1, n)]
+    q_props = QubitProperties(
+        t1_us=specs.t1_s * 1e6,
+        t2_us=specs.t2_s * 1e6,
+        readout_error=round(1.0 - specs.fidelity_spam, 6),
+        single_gate_error=round(1.0 - specs.fidelity_1q, 6),
+        two_qubit_gate_error=round(1.0 - specs.fidelity_2q, 6),
+    )
+    return QPUBackend(
+        num_qubits=n,
+        coupling_map=all_to_all_edges,
+        qubit_properties={q: copy.copy(q_props) for q in range(n)},
+        basis_gates=specs.basis_gates,
+    )
+
+
+def stitch_ionq_backend(
+    n_devices: int = 2,
+    specs: IonQBackendSpecs = IONQ_FORTE_ENTERPRISE_SPECS,
+) -> QPUBackend:
+    """
+    Build a distributed multi-QPU IonQ Forte Enterprise 1 system via
+    `qdice.stitch_qpus()`, connecting local qubit 0 of each all-to-all QPU.
+    """
+    if n_devices < 2:
+        raise ValueError(f"Distributed IonQ backend requires n_devices >= 2, got {n_devices}.")
+
+    qpus = {f"dev{i}": build_ionq_qpu(specs) for i in range(n_devices)}
+    stitch_links = [
+        (f"dev{i}", 0, f"dev{j}", 0)
+        for i in range(n_devices)
+        for j in range(i + 1, n_devices)
+    ]
+    return stitch_qpus(qpus, stitch_links=stitch_links)
+
+
+def build_ionq_base_noise_model(
+    specs: IonQBackendSpecs = IONQ_FORTE_ENTERPRISE_SPECS,
+) -> NoiseModel:
+    """
+    Build a calibrated Qiskit Aer `NoiseModel` for intra-QPU operations on
+    IonQ Forte Enterprise 1 (`rx`/`ry`, virtual noiseless `rz`, `rzz`, SPAM).
+    """
+    nm = NoiseModel()
+    err_1q = _calibrated_thermal_depol_error(
+        specs.t1_s, specs.t2_s, specs.gate_time_1q_s, specs.fidelity_1q, num_qubits=1
+    )
+    err_2q = _calibrated_thermal_depol_error(
+        specs.t1_s, specs.t2_s, specs.gate_time_2q_s, specs.fidelity_2q, num_qubits=2
+    )
+    p_spam = 1.0 - specs.fidelity_spam
+    ro_err = ReadoutError([[1.0 - p_spam, p_spam], [p_spam, 1.0 - p_spam]])
+
+    nm.add_all_qubit_quantum_error(err_1q, ["rx", "ry"])
+    nm.add_all_qubit_quantum_error(err_2q, [specs.two_qubit_gate])
+    nm.add_all_qubit_readout_error(ro_err)
+    return nm
+
+
+def build_ionq_qdice_noise_model(
+    link_reference: Optional[str] = "Main_et_al",
+    *,
+    link_params: Optional[LinkParams] = None,
+    specs: IonQBackendSpecs = IONQ_FORTE_ENTERPRISE_SPECS,
+    base_noise_model: Optional[NoiseModel] = None,
+    nonlocal_edges: Optional[Sequence[Tuple[int, int]]] = None,
+    include_local_noise: bool = True,
+    require_entanglement_mediated: bool = True,
+) -> Tuple[NoiseModel, dict]:
+    """
+    Assemble an Aer `NoiseModel` for a distributed entanglement-mediated
+    system of IonQ Forte Enterprise 1 QPUs.
+    """
+    if require_entanglement_mediated and (link_params is not None or link_reference is not None):
+        resolved = link_params if link_params is not None else get_reference_link_params(link_reference)
+        if not isinstance(resolved, EntanglementLinkParams):
+            raise ValueError(
+                f"Distributed IonQ system requires an Entanglement-Mediated link regime; "
+                f"got '{link_reference}' ({type(resolved).__name__})."
+            )
+
+    edges = tuple(nonlocal_edges) if nonlocal_edges is not None else ((0, specs.qubits_per_qpu),)
+    resolved_base = (
+        base_noise_model
+        if (base_noise_model is not None or not include_local_noise)
+        else build_ionq_base_noise_model(specs)
+    )
+    nm, meta = build_qdice_noise_model(
+        link_reference=link_reference,
+        link_params=link_params,
+        base_noise_model=resolved_base,
+        nonlocal_edges=edges,
+        nonlocal_gate_name=specs.two_qubit_gate,
+        local_2q_ns=specs.gate_time_2q_s * 1e9,
+        include_local_noise=include_local_noise,
+    )
+    if link_reference is None and link_params is None:
+        meta["link_type"] = "IonQ_Local_Baseline_Only"
+    meta["hardware_specs"] = {
+        "backend_name": specs.backend_name,
+        "display_name": specs.display_name,
+        "qubits_per_qpu": specs.qubits_per_qpu,
+        "algorithmic_qubits": specs.algorithmic_qubits,
+        "connectivity": "all-to-all (intra-QPU)",
+        "t1_s": specs.t1_s,
+        "t2_s": specs.t2_s,
+        "gate_time_1q_us": specs.gate_time_1q_s * 1e6,
+        "gate_time_2q_us": specs.gate_time_2q_s * 1e6,
+        "fidelity_1q": specs.fidelity_1q,
+        "fidelity_2q": specs.fidelity_2q,
+        "fidelity_spam": specs.fidelity_spam,
+        "basis_gates": list(specs.basis_gates),
+    }
+    return nm, meta
+
+
+def _infer_two_qubit_gate_name(backend: QPUBackend) -> str:
+    """Infer the native two-qubit gate name from a `QPUBackend`'s basis gates."""
+    basis = set(backend.basis_gates)
+    for candidate in _KNOWN_2Q_BASIS_GATES:
+        if candidate in basis:
+            return candidate
+    return "ecr"
+
+
+def _infer_comm_ports(backend: QPUBackend) -> Tuple[int, ...]:
+    """Infer ordered physical communication ports from `partitions` and `communication_ancillas`."""
+    ancilla_set = set(backend.communication_ancillas)
+    ordered_ports = []
+    idx = 0
+    while f"dev{idx}" in backend.partitions:
+        part_ports = sorted(set(backend.partitions[f"dev{idx}"]) & ancilla_set)
+        if not part_ports:
+            raise ValueError(f"Partition 'dev{idx}' has no communication ancilla port.")
+        ordered_ports.append(part_ports[0])
+        idx += 1
+    return tuple(ordered_ports) if ordered_ports else BRISBANE_COMM_PORTS
+
+
 def audit_mapped_circuit(
     circuit: QuantumCircuit,
     sliced_backend: QPUBackend,
-    two_qubit_gate_name: str = "ecr",
+    two_qubit_gate_name: Optional[str] = None,
 ) -> dict:
     """Count nonlocal, local, and illegal cross-boundary two-qubit gates."""
+    gate_name = two_qubit_gate_name or _infer_two_qubit_gate_name(sliced_backend)
     nonlocal_sets = {frozenset(e) for e in sliced_backend.nonlocal_edges}
     active = [set(qs) for lbl, qs in sliced_backend.partitions.items() if lbl != "unused"]
     nonlocal_2q = local_2q = illegal_2q = 0
     for inst in circuit.data:
-        if inst.operation.name != two_qubit_gate_name:
+        if inst.operation.name != gate_name:
             continue
         q_set = frozenset(circuit.find_bit(q).index for q in inst.qubits)
         if q_set in nonlocal_sets:
@@ -243,14 +470,18 @@ def map_dqft_circuit(
     sliced_backend: QPUBackend,
     *,
     expected_ebits: Optional[int] = None,
+    comm_ports: Optional[Sequence[int]] = None,
+    two_qubit_gate_name: Optional[str] = None,
     num_trials: int = 20,
     seed: int = 123456789,
-    comm_ports: Tuple[int, int] = BRISBANE_COMM_PORTS,
 ) -> Tuple[MappingResult, dict]:
     """
     Map a dQFT circuit via `qdice.distributed_aware_mapping()` across
     `num_trials` iterations, preferring zero-bridge-SWAP compliant layouts.
     """
+    resolved_ports = tuple(comm_ports) if comm_ports is not None else _infer_comm_ports(sliced_backend)
+    resolved_2q_gate = two_qubit_gate_name or _infer_two_qubit_gate_name(sliced_backend)
+
     v_parts: Dict[int, str] = {}
     comm_anc: Dict[int, int] = {}
     for idx, q in enumerate(circuit.qubits):
@@ -258,7 +489,7 @@ def map_dqft_circuit(
         rname, ridx = reg_info[0][0].name, reg_info[0][1]
         if rname == "q_comm":
             v_parts[idx] = f"dev{ridx}"
-            comm_anc[idx] = comm_ports[ridx]
+            comm_anc[idx] = resolved_ports[ridx]
         else:
             v_parts[idx] = rname
 
@@ -274,7 +505,7 @@ def map_dqft_circuit(
         except RuntimeError:
             continue
 
-        audit = audit_mapped_circuit(cand.circuit, sliced_backend)
+        audit = audit_mapped_circuit(cand.circuit, sliced_backend, two_qubit_gate_name=resolved_2q_gate)
         if audit["illegal_cross_boundary_gates"] != 0:
             continue
 
