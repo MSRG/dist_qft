@@ -2,10 +2,10 @@
 Small standalone demos for e-bit gadgets, distributed QFT circuits, and
 Q-DICE layout mapping on 2x IonQ Forte Enterprise 1.
 
-Run with:
-    uv run python scripts/demos.py ebit
-    uv run python scripts/demos.py qft --n-qubits 4 --device-size 2
-    uv run python scripts/demos.py layout --n-qubits 4 --num-trials 5 --no-draw
+Run from the repository root with:
+    uv run python -m circuit_experiments.demos ebit
+    uv run python -m circuit_experiments.demos qft --n-qubits 4 --device-size 2
+    uv run python -m circuit_experiments.demos layout --n-qubits 4 --num-trials 5 --no-draw
 """
 
 from __future__ import annotations
@@ -15,8 +15,13 @@ import argparse
 from qdice.utils import describe_backend, draw_backend_graph
 from qiskit import ClassicalRegister, QuantumCircuit, QuantumRegister
 
-from dqft import cat_disentangler, cat_entangler, default_device_size, qft_circuit_dist
-from dqft.qdice_adapter import (
+from circuit_experiments.circuit import (
+    cat_disentangler,
+    cat_entangler,
+    default_device_size,
+    qft_circuit_dist,
+)
+from circuit_experiments.qdice_adapter import (
     expected_ebit_count,
     map_dqft_circuit,
     stitch_ionq_backend,

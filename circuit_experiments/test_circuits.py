@@ -1,23 +1,25 @@
 """
 Smoke tests for circuit construction and noiseless compute-uncompute fidelity.
 
-Run with:
-    uv run pytest
+Run from the repository root with:
+    uv run pytest circuit_experiments/
 """
 
 import pytest
 from qiskit_aer import AerSimulator
 
-from dqft import (
+from circuit_experiments.benchmarks import (
+    clean_counts,
+    generate_compute_uncompute_circuits,
+    generate_default_benchmark_suite,
+)
+from circuit_experiments.circuit import (
     cat_disentangler,
     cat_entangler,
     default_device_size,
-    generate_compute_uncompute_circuits,
-    generate_default_benchmark_suite,
     qft_circuit_dist,
     qft_circuit_dist_naive,
 )
-from dqft.analysis import clean_counts
 
 
 def test_cat_entangler_shape():

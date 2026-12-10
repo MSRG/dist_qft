@@ -8,10 +8,10 @@ Simulates a distributed entanglement-mediated system of 2x IonQ Forte
 Enterprise 1 (`ionq.qpu.forte-enterprise-1`) processors stitched via
 `qdice.stitch_qpus()` across photonic link `(0, 36)`.
 
-Run from dqft-circuit-experiments/ with:
-    uv run python scripts/run_circuit_experiments.py
-    uv run python scripts/run_circuit_experiments.py --regimes Main_et_al Pompili_et_al
-    uv run python scripts/run_circuit_experiments.py --link-regime none
+Run from the repository root with:
+    uv run python -m circuit_experiments.run_circuit_experiments
+    uv run python -m circuit_experiments.run_circuit_experiments --regimes Main_et_al Pompili_et_al
+    uv run python -m circuit_experiments.run_circuit_experiments --link-regime none
 """
 
 from __future__ import annotations
@@ -33,18 +33,17 @@ if "--show" not in sys.argv:
 from qdice.reference_parameters import list_references
 from qiskit_aer import AerSimulator
 
-from dqft import (
-    DIST_QFT_BUILDERS,
+from circuit_experiments.benchmarks import (
     build_transpiled_compute_uncompute_batch,
-    default_device_size,
+    clean_counts,
 )
-from dqft.analysis import clean_counts
-from dqft.plotting import (
+from circuit_experiments.circuit import DIST_QFT_BUILDERS, default_device_size
+from circuit_experiments.plotting import (
     REGIME_LABELS,
     generate_figures,
     generate_regime_comparison_figure,
 )
-from dqft.qdice_adapter import (
+from circuit_experiments.qdice_adapter import (
     IONQ_FORTE_ENTERPRISE_SPECS,
     build_ionq_base_noise_model,
     build_ionq_qdice_noise_model,
@@ -53,7 +52,7 @@ from dqft.qdice_adapter import (
     stitch_ionq_backend,
 )
 
-_REPO_ROOT = Path(__file__).resolve().parent.parent
+_EXP_DIR = Path(__file__).resolve().parent
 _VALID_REGIMES = sorted(list_references("Entanglement-Mediated").keys()) + ["none"]
 
 
@@ -169,7 +168,7 @@ def main():
     parser.add_argument("--stop-threshold", type=float, default=1.0)
     parser.add_argument("--max-qubits", type=int, default=12)
     parser.add_argument("--seed", type=int, default=123456789)
-    parser.add_argument("--output-dir", type=Path, default=_REPO_ROOT / "results" / "circuit_experiments")
+    parser.add_argument("--output-dir", type=Path, default=_EXP_DIR / "results")
     parser.add_argument("--plot-only", type=Path, default=None)
     parser.add_argument("--show", action="store_true")
     args = parser.parse_args()

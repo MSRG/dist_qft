@@ -11,8 +11,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import FancyBboxPatch
 
-from .circuit import default_device_size
-from .qdice_adapter import IONQ_FORTE_ENTERPRISE_SPECS, stitch_ionq_backend
+from circuit_experiments.circuit import default_device_size
+from circuit_experiments.qdice_adapter import IONQ_FORTE_ENTERPRISE_SPECS, stitch_ionq_backend
 
 REGIME_LABELS = {
     "Main_et_al": "Entanglement (Main et al., p=0.14)",

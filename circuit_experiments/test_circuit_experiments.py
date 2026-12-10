@@ -1,6 +1,9 @@
 """
 Verification tests for the distributed QFT circuit experiments and Q-DICE
 adapter on 2x IonQ Forte Enterprise 1 (`qdice.stitch_qpus`).
+
+Run from the repository root with:
+    uv run pytest circuit_experiments/
 """
 
 from __future__ import annotations
@@ -10,14 +13,16 @@ from qdice import EntanglementLinkParams
 from qiskit.quantum_info import average_gate_fidelity
 from qiskit_aer import AerSimulator
 
-from dqft import (
-    DIST_QFT_BUILDERS,
+from circuit_experiments.benchmarks import (
     build_transpiled_compute_uncompute_batch,
+    clean_counts,
+)
+from circuit_experiments.circuit import (
+    DIST_QFT_BUILDERS,
     default_device_size,
     qft_circuit_dist,
 )
-from dqft.analysis import clean_counts
-from dqft.qdice_adapter import (
+from circuit_experiments.qdice_adapter import (
     IONQ_FORTE_COMM_PORTS,
     IONQ_FORTE_ENTERPRISE_SPECS,
     IONQ_FORTE_NONLOCAL_EDGE,

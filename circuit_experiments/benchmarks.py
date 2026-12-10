@@ -1,5 +1,6 @@
 """
-Benchmark circuit generation for empirically measuring distributed QFT fidelity.
+Benchmark circuit generation and counts post-processing for empirically
+measuring distributed QFT fidelity.
 
 For a fixed number of qubits n >= 2, this builds one circuit per computational
 basis input |x> (x = 0 .. 2**n - 1) that:
@@ -16,16 +17,30 @@ execution of any of these circuits always returns the all-zero bitstring.
 
 from __future__ import annotations
 
+from collections import defaultdict
 import math
 from math import pi
 
 from qiskit import ClassicalRegister, QuantumCircuit
 
-from .circuit import (
+from circuit_experiments.circuit import (
     DIST_QFT_BUILDERS,
     allocate_device_registers,
     default_device_size,
 )
+
+
+def clean_counts(raw_counts: dict) -> dict:
+    """
+    Strip the register-separator suffix Qiskit appends to multi-register
+    bitstring keys (e.g. "0000 0" -> "0000"), collapsing duplicate keys by
+    summing their shot counts.
+    """
+    cleaned = defaultdict(int)
+    for key, value in raw_counts.items():
+        cleaned_key = key.split()[0]
+        cleaned[cleaned_key] += value
+    return dict(cleaned)
 
 
 def _prepare_basis_state(qc: QuantumCircuit, x: int, n_qubits: int) -> None:

@@ -389,6 +389,7 @@ dependencies = [
     { name = "pytket-dqc" },
     { name = "pytket-dqc-cpp" },
     { name = "pytket-qiskit" },
+    { name = "qdice-emulator" },
     { name = "qiskit" },
     { name = "qiskit-aer" },
     { name = "qiskit-qasm3-import" },
@@ -397,6 +398,7 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "ipykernel" },
+    { name = "pytest" },
 ]
 
 [package.metadata]
@@ -412,13 +414,17 @@ requires-dist = [
     { name = "pytket-dqc", git = "https://github.com/CQCL/pytket-dqc.git?rev=1ac175ed820ac02366b2ed71b653d5b96fc72ff7" },
     { name = "pytket-dqc-cpp", git = "https://github.com/ZacharyVernec/pytket-dqc-cpp.git?rev=a39289b579667dd6b59e3ee34c277f71b7b517a6" },
     { name = "pytket-qiskit", specifier = ">=0.60.0" },
+    { name = "qdice-emulator", git = "https://github.com/MSRG/Q-DICE.git?rev=32bacec2fd16d43eef301e8a02b0978bdfe1124b" },
     { name = "qiskit", specifier = "==1.2.4" },
     { name = "qiskit-aer", specifier = "==0.15.1" },
     { name = "qiskit-qasm3-import", specifier = "==0.5.1" },
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "ipykernel", specifier = ">=6.30.1" }]
+dev = [
+    { name = "ipykernel", specifier = ">=6.30.1" },
+    { name = "pytest", specifier = ">=8.0" },
+]
 
 [[package]]
 name = "executing"
@@ -600,6 +606,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/cf/8c/f834fbf984f691b4f7ff60f50b514cc3de5cc08abfc3295564dd89c5e2e7/importlib_resources-6.5.2.tar.gz", hash = "sha256:185f87adef5bcc288449d98fb4fba07cea78bc036455dd44c5fc4a2fe78fed2c", size = 44693, upload-time = "2025-01-03T18:51:56.698Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a4/ed/1f1afb2e9e7f38a545d628f864d562a5ae64fe6f7a10e28ffb9b185b4e89/importlib_resources-6.5.2-py3-none-any.whl", hash = "sha256:789cfdc3ed28c78b67a06acb8126751ced69a3d5f79c095a98298cd8a760ccec", size = 37461, upload-time = "2025-01-03T18:51:54.306Z" },
+]
+
+[[package]]
+name = "iniconfig"
+version = "2.3.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/01/e1/2069291243c926a2ff1cd706c7f3eeb9b62144bf60f77c9fb9ff2fb26bd3/iniconfig-2.3.1.tar.gz", hash = "sha256:67f4b9c50da0dedf52af349e7749a80a9057a5031199791b906c3bb3ae878960", size = 21209, upload-time = "2026-10-06T22:48:38.076Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/56/43/4ca9e49d27a1fcf6bece6f6aec0ea46bb9112489b93d4b688fb415457bdb/iniconfig-2.3.1-py3-none-any.whl", hash = "sha256:9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7", size = 7552, upload-time = "2026-10-06T22:48:36.959Z" },
 ]
 
 [[package]]
@@ -1327,6 +1342,15 @@ wheels = [
 ]
 
 [[package]]
+name = "pluggy"
+version = "1.7.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/bf/db/7fc19e6f2dc92a966727031389fc2e08b558f0f25eb7403c1119ad4713cd/pluggy-1.7.0.tar.gz", hash = "sha256:d1eaa46ebb595891b860ab086b4d09c8588af65ebd4361b8e8f4bb8920b90ba8", size = 123304, upload-time = "2026-10-15T09:50:58.343Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/40/9e/2b38731e0fc536806f16490e1a12d7f0dc2a1235aa8cc07bcc75416a7daa/pluggy-1.7.0-py3-none-any.whl", hash = "sha256:7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec", size = 27082, upload-time = "2026-10-15T09:50:56.808Z" },
+]
+
+[[package]]
 name = "prometheus-client"
 version = "0.22.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1482,6 +1506,22 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/6b/f8/53f1fc851dab776a183ffc9f29ebde244fbb467f5237f3ea809519fc4b2e/pyspnego-0.11.2.tar.gz", hash = "sha256:994388d308fb06e4498365ce78d222bf4f3570b6df4ec95738431f61510c971b", size = 225954, upload-time = "2024-11-11T20:44:27.382Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/57/ea/b3c1438839d8724beff7b31ec42b9d041265dc9ca27ccb54477d442bfbcf/pyspnego-0.11.2-py3-none-any.whl", hash = "sha256:74abc1fb51e59360eb5c5c9086e5962174f1072c7a50cf6da0bda9a4bcfdfbd4", size = 130529, upload-time = "2024-11-11T20:44:25.321Z" },
+]
+
+[[package]]
+name = "pytest"
+version = "9.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "colorama", marker = "sys_platform == 'win32'" },
+    { name = "iniconfig" },
+    { name = "packaging" },
+    { name = "pluggy" },
+    { name = "pygments" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/79/42/bb4641652e58dedeac2ec51abc1f8cae4fee4ec63899a0999016229a0f2a/pytest-9.2.0.tar.gz", hash = "sha256:97c4f3b1f3c7414aa36465e09b8220f1d03627993bd51b1282e193753c80557b", size = 1797555, upload-time = "2026-10-27T21:30:20.728Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/51/39/1f5d8c8877a0fa327db959c19341d4be61660de1ab6b7391f9eb805bcd67/pytest-9.2.0-py3-none-any.whl", hash = "sha256:07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588", size = 411776, upload-time = "2026-10-27T21:30:19.131Z" },
 ]
 
 [[package]]
@@ -1681,6 +1721,17 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/93/b2/f040a8f6043ec574e38ef23c333506f9e5ae9c54701c4bed58551fb81c96/pyzx-0.8.0.tar.gz", hash = "sha256:491bf1d652a356bfde75dae70f88a59c393e4da77700d941736059e82ef844c7", size = 311971, upload-time = "2024-02-14T16:50:42.946Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/f4/37/32c79aa44a89eb1ea8d82fdb7710ad2ac7cbbd044e81c9b0502758dbeacd/pyzx-0.8.0-py3-none-any.whl", hash = "sha256:0cfa2204fc96a06ede5efb5dd3931acf3b65c16a379fb75a7367864f89fc50f5", size = 345359, upload-time = "2024-02-14T16:50:41.036Z" },
+]
+
+[[package]]
+name = "qdice-emulator"
+version = "0.1.0"
+source = { git = "https://github.com/MSRG/Q-DICE.git?rev=32bacec2fd16d43eef301e8a02b0978bdfe1124b#32bacec2fd16d43eef301e8a02b0978bdfe1124b" }
+dependencies = [
+    { name = "networkx" },
+    { name = "numpy" },
+    { name = "qiskit" },
+    { name = "qiskit-aer" },
 ]
 
 [[package]]
