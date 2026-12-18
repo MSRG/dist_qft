@@ -213,8 +213,8 @@ def plot_results():
         _draw_whiskers(x + offset, pre_med, pre_whisker_min, pre_whisker_max)
 
     plt.xlabel("Number of QPUs")
-    plt.ylabel("Min E-bit Count")
-    plt.title(f"E-bit Count (median with min/max, distribution + extraction overhead) vs. Number of {qpu_size}-qubit QPUs")
+    plt.ylabel("E-bit Count")
+    plt.title(f"E-bit Count vs. Number of {qpu_size}-Qubit QPUs")
     plt.xticks(x, partition_counts)
     plt.margins(y=0.12)
     plt.legend(loc='upper left')
@@ -290,7 +290,7 @@ def plot_results():
 
     plt.xlabel("Number of QPUs")
     plt.ylabel("Time (seconds)")
-    plt.title(f"Time (median with min/max, partitioning + to_circuit) vs. Number of {qpu_size}-qubit QPUs")
+    plt.title(f"Circuit Partitioning Runtime vs. Number of {qpu_size}-Qubit QPUs")
     plt.xticks(x, partition_counts)
     plt.margins(y=0.12)
     plt.legend(loc='upper left')
