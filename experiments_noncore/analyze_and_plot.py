@@ -151,7 +151,7 @@ def _plot_few_qpus_comparison(
         best_min_vals.append(min(float(r[col_min]) for r in n_rows_min) if n_rows_min else np.nan)
     ax.plot(ns, gp_vals, marker="o", label="GATE_PACKED + n/2")
     ax.plot(ns, dg_vals, marker="s", label="DETACHED_GATE + n/2")
-    ax.plot(ns, tp_vals, marker="^", label="Two-phase (LB)")
+    ax.plot(ns, tp_vals, marker="^", label="Two-pass (LB)")
     if multi:
         ax.plot(ns, best_mean_vals, marker="*", linewidth=2, label="Best transpiled (mean)")
         ax.plot(ns, best_min_vals, marker="D", linewidth=1.8, linestyle="--", label="Best transpiled (min)")
@@ -277,7 +277,7 @@ def _plot_many_qpus_comparison(
         best_min_vals.append(min(float(r[col_min]) for r in m_rows_min) if m_rows_min else np.nan)
     ax.plot(ms, gp_vals, marker="o", label="GATE_PACKED + n/2")
     ax.plot(ms, dg_vals, marker="s", label="DETACHED_GATE + n/2")
-    ax.plot(ms, tp_vals, marker="^", label="Two-phase (LB)")
+    ax.plot(ms, tp_vals, marker="^", label="Two-pass (LB)")
     if multi:
         ax.plot(ms, best_mean_vals, marker="*", linewidth=2, label="Best transpiled (mean)")
         ax.plot(ms, best_min_vals, marker="D", linewidth=1.8, linestyle="--", label="Best transpiled (min)")
@@ -554,7 +554,7 @@ def generate_main_report() -> None:
             f"**{min_agg.get('num_wins_pre', 0)} / {total_cfgs}** pre-extraction, "
             f"**{min_agg.get('num_wins_post', 0)} / {total_cfgs}** post-extraction\n"
             f"- *(Reference: beating `core + floor(n/2)` — Mean: {mean_agg.get('num_wins_half_n_pre', 0)}/{total_cfgs} pre, {mean_agg.get('num_wins_half_n_post', 0)}/{total_cfgs} post; Min: {min_agg.get('num_wins_half_n_pre', 0)}/{total_cfgs} pre, {min_agg.get('num_wins_half_n_post', 0)}/{total_cfgs} post)*\n"
-            f"- **Configs beating ALL analytical non-core baselines (`GATE_PACKED + n/2`, `DETACHED_GATE + n/2`, `TWO_PHASE`, `LINEAR_TOPOLOGY`):**\n"
+            f"- **Configs beating ALL analytical non-core baselines (`GATE_PACKED + n/2`, `DETACHED_GATE + n/2`, `TWO_PASS`, `LINEAR_TOPOLOGY`):**\n"
             f"  - **Mean:** **{mean_agg.get('num_beats_all_analytical', 0)}** pre-extraction (**{mean_agg.get('num_beats_all_analytical_post', 0)}** post-extraction)\n"
             f"  - **Min:** **{min_agg.get('num_beats_all_analytical', 0)}** pre-extraction (**{min_agg.get('num_beats_all_analytical_post', 0)}** post-extraction)\n"
         )

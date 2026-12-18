@@ -8,7 +8,7 @@
 - **Average across runs (Mean) beating matched same-method `core + extra SWAPs` (Mean):** **292 / 357** pre-extraction, **172 / 357** post-extraction
 - **Minimum across runs (Min) beating matched same-method `core + extra SWAPs` (Min):** **281 / 357** pre-extraction, **175 / 357** post-extraction
 - *(Reference: beating `core + floor(n/2)` — Mean: 217/357 pre, 98/357 post; Min: 225/357 pre, 108/357 post)*
-- **Configs beating ALL analytical non-core baselines (`GATE_PACKED + n/2`, `DETACHED_GATE + n/2`, `TWO_PHASE`, `LINEAR_TOPOLOGY`):**
+- **Configs beating ALL analytical non-core baselines (`GATE_PACKED + n/2`, `DETACHED_GATE + n/2`, `TWO_PASS`, `LINEAR_TOPOLOGY`):**
   - **Mean:** **140** pre-extraction (**20** post-extraction)
   - **Min:** **142** pre-extraction (**24** post-extraction)
 

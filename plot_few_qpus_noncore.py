@@ -282,7 +282,7 @@ def plot_results():
     ]
     noncore_analytical_names = [
         "Linear Topology",
-        "Two-phase",
+        "Two-pass",
     ]
     analytical_method_names = core_analytical_names + noncore_analytical_names
     colors = [*plt.cm.tab10.colors, "teal"]
