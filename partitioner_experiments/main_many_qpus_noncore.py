@@ -453,7 +453,7 @@ def main():
                 output_string += f"Detached count for {method_name}: {detached_count} gates\n"
                 output_string += f"Final layout: {final_layout}\n\n"
 
-        filepath = Path(f'./results_many_qpus_noncore/{result_filename}')
+        filepath = Path(__file__).resolve().parent / f'results_many_qpus_noncore/{result_filename}'
         filepath.parent.mkdir(parents=True, exist_ok=True)
         with filepath.open('w') as f:
             print(output_string, file=f)

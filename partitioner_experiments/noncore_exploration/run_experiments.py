@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
-from experiments_noncore.circuits import (
+from partitioner_experiments.noncore_exploration.circuits import (
     SEED,
     VARIANTS,
     build_transpiled_pair,
@@ -24,7 +24,7 @@ from experiments_noncore.circuits import (
     get_core_qft_qiskit,
     run_pitfall_audit,
 )
-from experiments_noncore.partitioners import (
+from partitioner_experiments.noncore_exploration.partitioners import (
     FRAMEWORK_OF,
     METHODS,
     analytical_detached_gate_noncore,
@@ -623,7 +623,7 @@ def _dispatch_core_worker_subprocess(job: dict[str, Any]) -> list[dict[str, Any]
             [
                 sys.executable,
                 "-m",
-                "experiments_noncore.run_experiments",
+                "partitioner_experiments.noncore_exploration.run_experiments",
                 "--core-worker-job",
                 json.dumps(job),
             ],
@@ -849,7 +849,7 @@ def _dispatch_worker_subprocess(job: dict[str, Any]) -> list[dict[str, Any]]:
             [
                 sys.executable,
                 "-m",
-                "experiments_noncore.run_experiments",
+                "partitioner_experiments.noncore_exploration.run_experiments",
                 "--worker-job",
                 json.dumps(job),
             ],
@@ -1653,9 +1653,9 @@ def _run_repro_worker_subprocess(seed: int, configs: list[tuple[str, int, int]])
 import json, logging
 logging.getLogger().setLevel(logging.WARNING)
 from pathlib import Path
-from experiments_noncore.circuits import build_transpiled_pair
-from experiments_noncore.partitioners import METHODS, load_core_baselines, run_partitioner
-from experiments_noncore.run_experiments import _make_row, load_matched_core_baselines
+from partitioner_experiments.noncore_exploration.circuits import build_transpiled_pair
+from partitioner_experiments.noncore_exploration.partitioners import METHODS, load_core_baselines, run_partitioner
+from partitioner_experiments.noncore_exploration.run_experiments import _make_row, load_matched_core_baselines
 
 seed = {seed}
 configs = json.loads({payload_cfg!r})

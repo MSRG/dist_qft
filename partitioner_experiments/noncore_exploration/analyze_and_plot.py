@@ -11,8 +11,8 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from experiments_noncore.partitioners import METHODS
-from experiments_noncore.run_experiments import aggregate_exp2_summary
+from partitioner_experiments.noncore_exploration.partitioners import METHODS
+from partitioner_experiments.noncore_exploration.run_experiments import aggregate_exp2_summary
 
 BASE_DIR = Path(__file__).resolve().parent
 RESULTS_DIR = BASE_DIR / "results"

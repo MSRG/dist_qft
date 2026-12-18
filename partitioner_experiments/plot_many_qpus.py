@@ -105,7 +105,7 @@ def plot_results():
         "Detached Gates (Ours)",
     ]
 
-    folderpath = Path('./results_many_qpus/')
+    folderpath = Path(__file__).resolve().parent / 'results_many_qpus/'
 
     # Initialize data storage
     qpu_sizes = {method: [] for method in method_names}

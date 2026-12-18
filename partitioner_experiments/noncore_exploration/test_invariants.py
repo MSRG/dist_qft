@@ -9,24 +9,24 @@ import subprocess
 import sys
 from pathlib import Path
 
-from experiments_noncore.circuits import (
+from partitioner_experiments.noncore_exploration.circuits import (
     SEED,
     VARIANTS,
     build_transpiled_pair,
     run_pitfall_audit,
 )
-from experiments_noncore.partitioners import METHODS, run_partitioner
+from partitioner_experiments.noncore_exploration.partitioners import METHODS, run_partitioner
 
 
 def _run_smoke_subprocess(seed: int) -> dict[str, dict[str, dict]]:
     code = """
 import json, os, random, numpy as np
-from experiments_noncore.circuits import (
+from partitioner_experiments.noncore_exploration.circuits import (
     build_transpiled_pair,
     get_core_qft_pytket,
     get_core_qft_qiskit,
 )
-from experiments_noncore.partitioners import METHODS, run_partitioner
+from partitioner_experiments.noncore_exploration.partitioners import METHODS, run_partitioner
 
 seed = int(os.environ['TEST_SEED'])
 out = {}

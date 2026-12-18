@@ -288,8 +288,8 @@ def plot_results():
     colors = [*plt.cm.tab10.colors, "teal"]
 
     for num_partitions in [2, 4]:
-        read_folderpath = Path(f'./results_few_qpus/{num_partitions}_qpus/')
-        write_folderpath = Path(f'./results_few_qpus_noncore/{num_partitions}_qpus/')
+        read_folderpath = Path(__file__).resolve().parent / f'results_few_qpus/{num_partitions}_qpus/'
+        write_folderpath = Path(__file__).resolve().parent / f'results_few_qpus_noncore/{num_partitions}_qpus/'
         write_folderpath.mkdir(parents=True, exist_ok=True)
 
         qubit_counts_ref = None

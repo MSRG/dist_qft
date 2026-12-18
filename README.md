@@ -61,6 +61,6 @@ Make sure to replace `<path-to-site-packages>` with the correct path for the pyt
 
 # Data and plots
 
-Run `main_*_qpus.py` to generate data and `plot_*_qpus.py` to generate graphs from the data.
+Run `partitioner_experiments/main_*_qpus.py` to generate data and `partitioner_experiments/plot_*_qpus.py` to generate graphs from the data.
 
-For reproducibility, run with PYTHONHASHSEED as environment variable. With uv, this can be done with `uv run --env-file .env main_few_qpus.py` to use the same PYTHONHASHSEED as in the paper. 
+For reproducibility, run with PYTHONHASHSEED as environment variable. With uv, this can be done with `uv run --env-file .env partitioner_experiments/main_few_qpus.py` to use the same PYTHONHASHSEED as in the paper. 

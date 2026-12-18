@@ -775,15 +775,16 @@ def _parse_results_file(filepath: Path) -> list[dict[str, Any]]:
 def load_core_baselines(
     repo_root: Path,
 ) -> dict[tuple[str, int, int, str], dict[str, Any]]:
-    """Load core baseline results from results_few_qpus/ and results_many_qpus/."""
+    """Load core baseline results from partitioner_experiments/results_few_qpus/ and results_many_qpus/."""
     baselines: dict[tuple[str, int, int, str], dict[str, Any]] = {}
+    part_dir = repo_root / "partitioner_experiments" if (repo_root / "partitioner_experiments").is_dir() else repo_root
     for method, fname in RESULT_FILENAMES.items():
         for m in (2, 4):
-            fpath = repo_root / "results_few_qpus" / f"{m}_qpus" / fname
+            fpath = part_dir / "results_few_qpus" / f"{m}_qpus" / fname
             for row in _parse_results_file(fpath):
                 key = ("few_qpus", row["num_partitions"], row["num_qubits"], method)
                 baselines[key] = row
-        fpath_many = repo_root / "results_many_qpus" / fname
+        fpath_many = part_dir / "results_many_qpus" / fname
         for row in _parse_results_file(fpath_many):
             key = ("many_qpus", row["num_partitions"], row["num_qubits"], method)
             baselines[key] = row

@@ -106,7 +106,7 @@ def plot_results():
     ]
 
     for num_partitions in [2, 4]:
-        folderpath = Path(f'./results_few_qpus/{num_partitions}_qpus/')
+        folderpath = Path(__file__).resolve().parent / f'results_few_qpus/{num_partitions}_qpus/'
 
         # Initialize data storage
         qubit_counts = {method: [] for method in method_names}

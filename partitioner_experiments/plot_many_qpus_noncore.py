@@ -288,8 +288,8 @@ def plot_results():
     analytical_method_names = core_analytical_names + noncore_analytical_names
     colors = [*plt.cm.tab10.colors, "teal"]
 
-    read_folderpath = Path('./results_many_qpus/')
-    write_folderpath = Path('./results_many_qpus_noncore/')
+    read_folderpath = Path(__file__).resolve().parent / 'results_many_qpus/'
+    write_folderpath = Path(__file__).resolve().parent / 'results_many_qpus_noncore/'
     write_folderpath.mkdir(parents=True, exist_ok=True)
 
     partition_counts_ref = None

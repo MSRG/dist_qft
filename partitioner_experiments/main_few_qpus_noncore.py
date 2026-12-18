@@ -15,8 +15,10 @@ from disqco.parti.FM.FM_methods import set_initial_partitions
 from disqco.parti.FM.multilevel_FM import MLFM_recursive
 from disqco.parti.genetic.genetic_algorithm_original import \
     Genetic_Partitioning
+from pytket import OpType
 from pytket.circuit import Circuit as PytketCircuit
 from pytket.extensions.qiskit import qiskit_to_tk
+from pytket.passes import SquashCustom
 from pytket_dqc_cpp.allocators import Annealing, HypergraphPartitioning
 from pytket_dqc_cpp.allocators import Random as RandomAllocator
 from pytket_dqc_cpp.distributors import (Distributor,
@@ -26,6 +28,7 @@ from pytket_dqc_cpp.refiners import (DetachedGates, EagerHTypeMerge,
                                      IntertwinedDTypeMerge, NeighbouringDTypeMerge,
                                      RepeatRefiner, SequenceRefiner, VertexCover)
 from pytket_dqc_cpp.utils import DQCPass, ebit_cost
+from pytket_dqc_cpp.utils.gateset import dqc_1_qubit, tk1_to_euler
 from qiskit import QuantumCircuit as QiskitCircuit
 from qiskit import transpile
 from qiskit.circuit.library import QFT
@@ -33,22 +36,60 @@ from qiskit.circuit.library import QFT
 SEEDS = [56426435, 123456, 987654, 246810, 135791]
 
 
-def get_QFT_circuit_qiskit(num_qubits):
+def get_QFT_circuit_qiskit(num_qubits, seed=SEEDS[0]):
     circ = QiskitCircuit(num_qubits, name="$$QFT$$")
-    for i in range(num_qubits):
+    for i in range(num_qubits):    
         # disqco circuit extraction only works for u gates
         circ.u(np.pi/2, 0, np.pi, num_qubits-1-i) # h gate
         for j in range(i + 1, num_qubits):
             circ.cp(np.pi / 2 ** (j - i), num_qubits-1-i, num_qubits-1-j)
-    return circ
+    for i in range(num_qubits // 2):
+        circ.swap(num_qubits - 1 - i, i)
+    return transpile(
+        circ,
+        basis_gates=['u', 'cp'],
+        optimization_level=1,
+        approximation_degree=1.0,
+        seed_transpiler=seed,
+    )
 
-def get_QFT_circuit_pytket(num_qubits):
+def get_QFT_circuit_pytket(num_qubits, seed=None):
     circ = PytketCircuit(num_qubits, name="$$QFT$$")
     for i in range(num_qubits):
         circ.H(num_qubits-1-i)
         for j in range(i + 1, num_qubits):
             circ.CU1(1 / 2 ** (j - i), num_qubits-1-i, num_qubits-1-j)
-    return circ
+    for i in range(num_qubits // 2):
+        circ.SWAP(i, num_qubits - 1 - i)
+
+    swap_tmpl = PytketCircuit(2)
+    swap_tmpl.SWAP(0, 1)
+    DQCPass().apply(swap_tmpl)
+    swap_cmds = swap_tmpl.get_commands()
+
+    out = PytketCircuit(circ.n_qubits, name=circ.name)
+    num_swaps = 0
+    for cmd in circ.get_commands():
+        if cmd.op.type == OpType.SWAP:
+            num_swaps += 1
+            q0, q1 = cmd.qubits
+            qmap = {swap_tmpl.qubits[0]: q0, swap_tmpl.qubits[1]: q1}
+            for sc in swap_cmds:
+                out.add_gate(sc.op, [qmap[q] for q in sc.qubits])
+        else:
+            out.add_gate(cmd.op, cmd.qubits)
+    out.add_phase(circ.phase + swap_tmpl.phase * num_swaps)
+    SquashCustom(dqc_1_qubit, tk1_to_euler).apply(out)
+
+    clean = PytketCircuit(out.n_qubits, name=out.name)
+    for cmd in out.get_commands():
+        if cmd.op.type == OpType.Rz:
+            angle = float(cmd.op.params[0]) % 2.0
+            if np.isclose(angle, 0.0, atol=1e-12) or np.isclose(angle, 2.0, atol=1e-12):
+                continue
+        clean.add_gate(cmd.op, cmd.qubits)
+    clean.add_phase(out.phase)
+    return clean
 
 
 def _test_GCP(circuit, qpu_sizes, num_partitions, gate_packing, seed):
@@ -159,6 +200,29 @@ def test_DETACHED_GATE(circuit, qpu_sizes, num_partitions, seed):
     duration = 0
     duration_fixing = 0
     return cost, cost, duration, duration_fixing, 0, None
+
+def test_LINEAR_TOPOLOGY(circuit, qpu_sizes, num_partitions, seed):
+    # Pair the smallest QPUs with the largest hop counts.
+    num_qpus = len(qpu_sizes)
+    cost = sum(2 * (num_qpus - k) * size for k, size in enumerate(sorted(qpu_sizes)[:-1], start=1))
+    return cost, cost, 0, 0, 0, None
+
+def test_TWO_PHASE(circuit, qpu_sizes, num_partitions, seed):
+    num_qpus = len(qpu_sizes)
+    num_qubits = sum(qpu_sizes)
+    if len(set(qpu_sizes)) == 1:
+        # For equal sizes, n / m is the size of one QPU.
+        cost = (num_qubits * num_qpus - qpu_sizes[0] * (num_qpus % 2)) // 2
+        return cost, cost, 0, 0, 0, None
+
+    logging.warning("TWO_PHASE: unequal QPU sizes; reporting lower and upper bounds.")
+    qpu_sizes = sorted(qpu_sizes, reverse=True)
+    first_phase_cost = sum(k * size for k, size in enumerate(qpu_sizes))
+    # The largest QPU size gives a conservative bound for the central QPU size.
+    max_qpu_size = qpu_sizes[0]
+    lower_bound = first_phase_cost + (num_qubits - max_qpu_size + 1) // 2
+    upper_bound = first_phase_cost + num_qubits // 2
+    return lower_bound, upper_bound, 0, 0, 0, None
 
 def test_PYTKET_PE(circuit, qpu_sizes, num_partitions, seed):
     qpu_indices = list(range(num_partitions))
@@ -317,82 +381,83 @@ def main():
         "results-data-gcp-e.txt",
         "results-data-fgp-roee.txt",
         "results-data-mlfm-r.txt", 
-        "results-data-gate-packed.txt",
-        "results-data-gate-detached.txt",
         "results-data-pytket-pe.txt",
         "results-data-pytket-aesd.txt",
         "results-data-pytket-phe.txt",
+        "results-data-linear-topology.txt",
+        "results-data-two-phase.txt",
     ]
     method_names = [
         "GCP-S",
         "GCP-E",
         "FGP-rOEE",
         "MLFM_R",
-        "GATE_PACKED",
-        "DETACHED_GATE",
         "PYTKET_PE",
         "PYTKET_AESD",
         "PYTKET_PHE",
+        "LINEAR_TOPOLOGY",
+        "TWO_PHASE",
     ]
     test_methods = [
         test_GCP_S, 
         test_GCP_E, 
         test_FGP, 
         test_MLFM_R, 
-        test_GATE_PACKED, 
-        test_DETACHED_GATE,
         test_PYTKET_PE, 
         test_PYTKET_AESD,
         test_PYTKET_PHE, 
+        test_LINEAR_TOPOLOGY,
+        test_TWO_PHASE,
     ]
     qft_methods = [
         get_QFT_circuit_qiskit, 
         get_QFT_circuit_qiskit, 
         get_QFT_circuit_qiskit, 
         get_QFT_circuit_qiskit, 
-        lambda n: None, 
-        lambda n: None, 
         get_QFT_circuit_pytket, 
         get_QFT_circuit_pytket,
         get_QFT_circuit_pytket, 
+        lambda n, s=None: None,
+        lambda n, s=None: None,
     ]
 
     for get_QFT_circuit, test_method, method_name, result_filename in zip(qft_methods, test_methods, method_names, result_filenames):
         print(f"Testing {method_name}")
 
-        qpu_size = 8
-
-        output_string = ""
-
-        for num_partitions in range(2, 6+1):
-            num_qubits = num_partitions * qpu_size
-
+        for num_partitions in [2,4]:
             print(f"Testing {num_partitions=}")
 
-            circuit = get_QFT_circuit(num_qubits)
+            output_string = ""
 
-            qpu_sizes = [qpu_size] * num_partitions # Equal sized QPUs
+            for num_qubits in range(8, 48+1, 8):
 
-            for seed in SEEDS:
-                np.random.seed(seed)
-                random.seed(seed)
+                print(f"Testing {num_qubits=}")
 
-                output_string += f"{qpu_size=}, {num_qubits=}, {num_partitions=}, {seed=}\n"
-                output_string += f'Number of qubits in circuit {num_qubits}\n'
-                cost_pre, cost_post, duration, duration_fixing, detached_count, final_layout = test_method(
-                    circuit, qpu_sizes, num_partitions, seed
-                )
-                output_string += f"Min e-bit count: {cost_pre}\n"
-                output_string += f"Post-extraction e-bit count: {cost_post}\n"
-                output_string += f"Time taken for {method_name}: {duration} seconds\n"
-                output_string += f"Time_fixing taken for {method_name}: {duration_fixing} seconds\n"
-                output_string += f"Detached count for {method_name}: {detached_count} gates\n"
-                output_string += f"Final layout: {final_layout}\n\n"
+                qpu_size = num_qubits // num_partitions
+                qpu_sizes = [qpu_size] * num_partitions # Equal sized QPUs
 
-        filepath = Path(f'./results_many_qpus/{result_filename}')
-        filepath.parent.mkdir(parents=True, exist_ok=True)
-        with filepath.open('w') as f:
-            print(output_string, file=f)
+                for seed in SEEDS:
+                    np.random.seed(seed)
+                    random.seed(seed)
+
+                    circuit = get_QFT_circuit(num_qubits, seed)
+
+                    output_string += f"{qpu_size=}, {num_qubits=}, {num_partitions=}, {seed=}\n"
+                    output_string += f'Number of qubits in circuit {num_qubits}\n'
+                    cost_pre, cost_post, duration, duration_fixing, detached_count, final_layout = test_method(
+                        circuit, qpu_sizes, num_partitions, seed
+                    )
+                    output_string += f"Min e-bit count: {cost_pre}\n"
+                    output_string += f"Post-extraction e-bit count: {cost_post}\n"
+                    output_string += f"Time taken for {method_name}: {duration} seconds\n"
+                    output_string += f"Time_fixing taken for {method_name}: {duration_fixing} seconds\n"
+                    output_string += f"Detached count for {method_name}: {detached_count} gates\n"
+                    output_string += f"Final layout: {final_layout}\n\n"
+
+            filepath = Path(__file__).resolve().parent / f'results_few_qpus_noncore/{num_partitions}_qpus/{result_filename}'
+            filepath.parent.mkdir(parents=True, exist_ok=True)
+            with filepath.open('w') as f:
+                print(output_string, file=f)
 
 if __name__ == "__main__":
     logging.getLogger().setLevel(logging.WARNING)
