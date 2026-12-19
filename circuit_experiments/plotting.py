@@ -371,12 +371,13 @@ def generate_figures(
         )
 
     if gp and naive:
-        s_nv, s_gp = sorted(int(k) for k in naive), sorted(int(k) for k in gp)
+        naive_sizes = sorted(int(size_key) for size_key in naive)
+        gate_packing_sizes = sorted(int(size_key) for size_key in gp)
         plot_fidelity_method_comparison(
-            sizes_naive=s_nv,
-            naive_fidelity=[naive[str(s)]["avg_fidelity_pct"] for s in s_nv],
-            gate_packing_fidelity=[gp[str(s)]["avg_fidelity_pct"] for s in s_gp],
-            sizes_gate_packing=s_gp,
+            sizes_naive=naive_sizes,
+            naive_fidelity=[naive[str(size)]["avg_fidelity_pct"] for size in naive_sizes],
+            gate_packing_fidelity=[gp[str(size)]["avg_fidelity_pct"] for size in gate_packing_sizes],
+            sizes_gate_packing=gate_packing_sizes,
             title=f"Fidelity vs. QFT Size\n({label})",
             save_path=output_dir / "fig17_naive_vs_gate_packed_fidelity.png",
             show=show,
@@ -428,16 +429,35 @@ def generate_regime_comparison_figure(
     for idx, (key, data) in enumerate(regime_results.items()):
         label = REGIME_LABELS.get(key, key)
         color = palette[idx % len(palette)]
-        gp, nv = data.get("gate_packed", {}), data.get("naive", {})
-        s_gp, s_nv = sorted(int(k) for k in gp), sorted(int(k) for k in nv)
-        all_sizes.update(s_gp)
-        all_sizes.update(s_nv)
+        gate_packing_data, naive_data = data.get("gate_packed", {}), data.get("naive", {})
+        gate_packing_sizes = sorted(int(size_key) for size_key in gate_packing_data)
+        naive_sizes = sorted(int(size_key) for size_key in naive_data)
+        all_sizes.update(gate_packing_sizes)
+        all_sizes.update(naive_sizes)
 
-        ax1.plot(s_gp, [gp[str(s)]["avg_fidelity_pct"] for s in s_gp], "s-", color=color, lw=2.0, label=f"{label} — Gate-Packed")
-        ax1.plot(s_nv, [nv[str(s)]["avg_fidelity_pct"] for s in s_nv], "o--", color=color, lw=1.5, alpha=0.8, label=f"{label} — Naive")
+        ax1.plot(
+            gate_packing_sizes,
+            [gate_packing_data[str(size)]["avg_fidelity_pct"] for size in gate_packing_sizes],
+            "s-",
+            color=color,
+            lw=2.0,
+            label=f"{label} — Gate-Packed",
+        )
+        ax1.plot(
+            naive_sizes,
+            [naive_data[str(size)]["avg_fidelity_pct"] for size in naive_sizes],
+            "o--",
+            color=color,
+            lw=1.5,
+            alpha=0.8,
+            label=f"{label} — Naive",
+        )
 
-        common = sorted(set(s_gp) & set(s_nv))
-        deltas = [gp[str(s)]["avg_fidelity_pct"] - nv[str(s)]["avg_fidelity_pct"] for s in common]
+        common = sorted(set(gate_packing_sizes) & set(naive_sizes))
+        deltas = [
+            gate_packing_data[str(size)]["avg_fidelity_pct"] - naive_data[str(size)]["avg_fidelity_pct"]
+            for size in common
+        ]
         all_deltas.extend(deltas)
         ax2.plot(common, deltas, "o-", color=color, lw=2.0, label=label)
 

@@ -30,40 +30,48 @@ VARIANT_STYLES = (
 def _read_csv(path: Path) -> list[dict[str, str]]:
     if not path.exists():
         return []
-    with path.open("r", encoding="utf-8", newline="") as f:
-        return list(csv.DictReader(f))
+    with path.open("r", encoding="utf-8", newline="") as file_handle:
+        return list(csv.DictReader(file_handle))
 
 
 def _active_variants(rows: list[dict[str, str]]) -> list[tuple[str, str, str]]:
-    present = {r["variant"] for r in rows}
-    return [(v, c, l) for v, c, l in VARIANT_STYLES if v in present]
+    present = {row["variant"] for row in rows}
+    return [
+        (variant_key, color, label)
+        for variant_key, color, label in VARIANT_STYLES
+        if variant_key in present
+    ]
 
 
 def _fmt_num(val: float | int | str, is_mean: bool = False, signed: bool = False) -> str:
     if val == "" or val is None:
         return "-"
-    f = float(val)
-    if not is_mean or abs(f - round(f)) < 1e-6:
-        iv = int(round(f))
-        return f"{iv:+d}" if signed else f"{iv}"
-    return f"{f:+.1f}" if signed else f"{f:.1f}"
+    float_val = float(val)
+    if not is_mean or abs(float_val - round(float_val)) < 1e-6:
+        int_val = int(round(float_val))
+        return f"{int_val:+d}" if signed else f"{int_val}"
+    return f"{float_val:+.1f}" if signed else f"{float_val:.1f}"
 
 
 def _plot_few_qpus_comparison(
-    summary_rows: list[dict[str, str]], m: int, metric: str, stat: str = "mean"
+    summary_rows: list[dict[str, str]], num_partitions: int, metric: str, stat: str = "mean"
 ) -> None:
-    """Plot pre- or post-extraction cost vs n for m QPUs using mean or min across runs."""
-    sub = [r for r in summary_rows if r["suite"] == "few_qpus" and int(r["num_partitions"]) == m]
+    """Plot pre- or post-extraction cost vs num_qubits for num_partitions QPUs using mean or min across runs."""
+    sub = [
+        row
+        for row in summary_rows
+        if row["suite"] == "few_qpus" and int(row["num_partitions"]) == num_partitions
+    ]
     if not sub:
         return
-    ns = sorted({int(r["num_qubits"]) for r in sub})
+    qubit_counts = sorted({int(row["num_qubits"]) for row in sub})
     variants = _active_variants(sub)
-    num_runs = max(int(r.get("num_runs", 1)) for r in sub)
+    num_runs = max(int(row.get("num_runs", 1)) for row in sub)
     multi = num_runs > 1
 
     fig, axes = plt.subplots(2, 4, figsize=(19, 8))
     axes = axes.flatten()
-    x = np.arange(len(ns))
+    x_positions = np.arange(len(qubit_counts))
     num_bars = 1 + len(variants)
     width = 0.8 / num_bars
 
@@ -79,16 +87,16 @@ def _plot_few_qpus_comparison(
         offsets = (np.arange(num_bars) - (num_bars - 1) / 2.0) * width
         core_vals = []
         core_min_vals = []
-        for n in ns:
-            match = [r for r in sub if int(r["num_qubits"]) == n and r["method"] == method]
+        for num_qubits in qubit_counts:
+            match = [row for row in sub if int(row["num_qubits"]) == num_qubits and row["method"] == method]
             cval = match[0].get(col_core, "") or match[0].get(col_core_fallback, "") if match else ""
             cmval = match[0].get(col_core_min, "") or cval if match else ""
             core_vals.append(float(cval) if cval != "" else np.nan)
             core_min_vals.append(float(cmval) if cmval != "" else np.nan)
-        ax.bar(x + offsets[0], core_vals, width, label="Core + extra SWAPs", color="#4c72b0")
+        ax.bar(x_positions + offsets[0], core_vals, width, label="Core + extra SWAPs", color="#4c72b0")
         if multi and stat == "mean":
             ax.scatter(
-                x + offsets[0],
+                x_positions + offsets[0],
                 core_min_vals,
                 color="black",
                 marker="v",
@@ -97,16 +105,16 @@ def _plot_few_qpus_comparison(
                 label="Min across runs",
             )
 
-        for vi, (variant, color, lbl) in enumerate(variants, start=1):
+        for variant_idx, (variant, color, label) in enumerate(variants, start=1):
             vals = []
             min_vals = []
-            for n in ns:
+            for num_qubits in qubit_counts:
                 match = [
-                    r
-                    for r in sub
-                    if int(r["num_qubits"]) == n
-                    and r["method"] == method
-                    and r["variant"] == variant
+                    row
+                    for row in sub
+                    if int(row["num_qubits"]) == num_qubits
+                    and row["method"] == method
+                    and row["variant"] == variant
                 ]
                 if match and match[0].get(col_stat, "") != "":
                     vals.append(float(match[0][col_stat]))
@@ -116,10 +124,10 @@ def _plot_few_qpus_comparison(
                 else:
                     vals.append(np.nan)
                     min_vals.append(np.nan)
-            ax.bar(x + offsets[vi], vals, width, label=lbl, color=color)
+            ax.bar(x_positions + offsets[variant_idx], vals, width, label=label, color=color)
             if multi and stat == "mean":
                 ax.scatter(
-                    x + offsets[vi],
+                    x_positions + offsets[variant_idx],
                     min_vals,
                     color="black",
                     marker="v",
@@ -128,8 +136,8 @@ def _plot_few_qpus_comparison(
                 )
 
         ax.set_title(method)
-        ax.set_xticks(x)
-        ax.set_xticklabels(ns)
+        ax.set_xticks(x_positions)
+        ax.set_xticklabels(qubit_counts)
         if idx >= 4:
             ax.set_xlabel("Number of qubits (n)")
         ax.set_ylabel("E-bits")
@@ -139,26 +147,30 @@ def _plot_few_qpus_comparison(
 
     # Panel 8: best analytical non-core baselines vs best transpiled (mean & min)
     ax = axes[-1]
-    gp_vals, dg_vals, tp_vals, best_mean_vals, best_min_vals = [], [], [], [], []
-    for n in ns:
-        n_rows_mean = [r for r in sub if int(r["num_qubits"]) == n and r.get(col_mean, "") != ""]
-        n_rows_min = [r for r in sub if int(r["num_qubits"]) == n and r.get(col_min, "") != ""]
-        ref = n_rows_mean[0] if n_rows_mean else n_rows_min[0]
-        gp_vals.append(int(ref["analytical_gate_packed_noncore"]))
-        dg_vals.append(int(ref["analytical_detached_gate_noncore"]))
-        tp_vals.append(int(ref["analytical_two_phase_lb"]))
-        best_mean_vals.append(min(float(r[col_mean]) for r in n_rows_mean) if n_rows_mean else np.nan)
-        best_min_vals.append(min(float(r[col_min]) for r in n_rows_min) if n_rows_min else np.nan)
-    ax.plot(ns, gp_vals, marker="o", label="GATE_PACKED + n/2")
-    ax.plot(ns, dg_vals, marker="s", label="DETACHED_GATE + n/2")
-    ax.plot(ns, tp_vals, marker="^", label="Two-pass (LB)")
+    gate_packed_vals, detached_gate_vals, two_phase_vals, best_mean_vals, best_min_vals = [], [], [], [], []
+    for num_qubits in qubit_counts:
+        rows_mean = [
+            row for row in sub if int(row["num_qubits"]) == num_qubits and row.get(col_mean, "") != ""
+        ]
+        rows_min = [
+            row for row in sub if int(row["num_qubits"]) == num_qubits and row.get(col_min, "") != ""
+        ]
+        ref = rows_mean[0] if rows_mean else rows_min[0]
+        gate_packed_vals.append(int(ref["analytical_gate_packed_noncore"]))
+        detached_gate_vals.append(int(ref["analytical_detached_gate_noncore"]))
+        two_phase_vals.append(int(ref["analytical_two_phase_lb"]))
+        best_mean_vals.append(min(float(row[col_mean]) for row in rows_mean) if rows_mean else np.nan)
+        best_min_vals.append(min(float(row[col_min]) for row in rows_min) if rows_min else np.nan)
+    ax.plot(qubit_counts, gate_packed_vals, marker="o", label="GATE_PACKED + n/2")
+    ax.plot(qubit_counts, detached_gate_vals, marker="s", label="DETACHED_GATE + n/2")
+    ax.plot(qubit_counts, two_phase_vals, marker="^", label="Two-pass (LB)")
     if multi:
-        ax.plot(ns, best_mean_vals, marker="*", linewidth=2, label="Best transpiled (mean)")
-        ax.plot(ns, best_min_vals, marker="D", linewidth=1.8, linestyle="--", label="Best transpiled (min)")
+        ax.plot(qubit_counts, best_mean_vals, marker="*", linewidth=2, label="Best transpiled (mean)")
+        ax.plot(qubit_counts, best_min_vals, marker="D", linewidth=1.8, linestyle="--", label="Best transpiled (min)")
     else:
-        ax.plot(ns, best_mean_vals, marker="*", linewidth=2, label="Best transpiled")
+        ax.plot(qubit_counts, best_mean_vals, marker="*", linewidth=2, label="Best transpiled")
     ax.set_title("Best Transpiled vs Analytical")
-    ax.set_xticks(ns)
+    ax.set_xticks(qubit_counts)
     ax.set_xlabel("Number of qubits (n)")
     ax.set_ylabel("E-bits")
     ax.grid(alpha=0.3)
@@ -168,29 +180,29 @@ def _plot_few_qpus_comparison(
         f"Min across {num_runs} runs" if multi else "Single run"
     )
     fig.suptitle(
-        f"Non-Core QFT ({m} QPUs) — {metric.upper()}-Extraction E-bit Cost ({stat_title})",
+        f"Non-Core QFT ({num_partitions} QPUs) — {metric.upper()}-Extraction E-bit Cost ({stat_title})",
         fontsize=13,
     )
     fig.tight_layout()
     suffix = "" if stat == "mean" else f"_{stat}"
-    fig.savefig(PLOTS_DIR / f"few_qpus_{m}qpus_{metric}{suffix}.png", dpi=150)
+    fig.savefig(PLOTS_DIR / f"few_qpus_{num_partitions}qpus_{metric}{suffix}.png", dpi=150)
     plt.close(fig)
 
 
 def _plot_many_qpus_comparison(
     summary_rows: list[dict[str, str]], metric: str, stat: str = "mean"
 ) -> None:
-    sub = [r for r in summary_rows if r["suite"] == "many_qpus"]
-    if not sub:
+    suite_rows = [row for row in summary_rows if row["suite"] == "many_qpus"]
+    if not suite_rows:
         return
-    ms = sorted({int(r["num_partitions"]) for r in sub})
-    variants = _active_variants(sub)
-    num_runs = max(int(r.get("num_runs", 1)) for r in sub)
+    partition_counts = sorted({int(row["num_partitions"]) for row in suite_rows})
+    variants = _active_variants(suite_rows)
+    num_runs = max(int(row.get("num_runs", 1)) for row in suite_rows)
     multi = num_runs > 1
 
     fig, axes = plt.subplots(2, 4, figsize=(19, 8))
     axes = axes.flatten()
-    x = np.arange(len(ms))
+    x_positions = np.arange(len(partition_counts))
     num_bars = 1 + len(variants)
     width = 0.8 / num_bars
 
@@ -206,16 +218,20 @@ def _plot_many_qpus_comparison(
         offsets = (np.arange(num_bars) - (num_bars - 1) / 2.0) * width
         core_vals = []
         core_min_vals = []
-        for m in ms:
-            match = [r for r in sub if int(r["num_partitions"]) == m and r["method"] == method]
-            cval = match[0].get(col_core, "") or match[0].get(col_core_fallback, "") if match else ""
-            cmval = match[0].get(col_core_min, "") or cval if match else ""
-            core_vals.append(float(cval) if cval != "" else np.nan)
-            core_min_vals.append(float(cmval) if cmval != "" else np.nan)
-        ax.bar(x + offsets[0], core_vals, width, label="Core + extra SWAPs", color="#4c72b0")
+        for num_partitions in partition_counts:
+            match = [
+                row
+                for row in suite_rows
+                if int(row["num_partitions"]) == num_partitions and row["method"] == method
+            ]
+            core_val = match[0].get(col_core, "") or match[0].get(col_core_fallback, "") if match else ""
+            core_min_val = match[0].get(col_core_min, "") or core_val if match else ""
+            core_vals.append(float(core_val) if core_val != "" else np.nan)
+            core_min_vals.append(float(core_min_val) if core_min_val != "" else np.nan)
+        ax.bar(x_positions + offsets[0], core_vals, width, label="Core + extra SWAPs", color="#4c72b0")
         if multi and stat == "mean":
             ax.scatter(
-                x + offsets[0],
+                x_positions + offsets[0],
                 core_min_vals,
                 color="black",
                 marker="v",
@@ -224,16 +240,16 @@ def _plot_many_qpus_comparison(
                 label="Min across runs",
             )
 
-        for vi, (variant, color, lbl) in enumerate(variants, start=1):
+        for variant_idx, (variant, color, label) in enumerate(variants, start=1):
             vals = []
             min_vals = []
-            for m in ms:
+            for num_partitions in partition_counts:
                 match = [
-                    r
-                    for r in sub
-                    if int(r["num_partitions"]) == m
-                    and r["method"] == method
-                    and r["variant"] == variant
+                    row
+                    for row in suite_rows
+                    if int(row["num_partitions"]) == num_partitions
+                    and row["method"] == method
+                    and row["variant"] == variant
                 ]
                 if match and match[0].get(col_stat, "") != "":
                     vals.append(float(match[0][col_stat]))
@@ -243,10 +259,10 @@ def _plot_many_qpus_comparison(
                 else:
                     vals.append(np.nan)
                     min_vals.append(np.nan)
-            ax.bar(x + offsets[vi], vals, width, label=lbl, color=color)
+            ax.bar(x_positions + offsets[variant_idx], vals, width, label=label, color=color)
             if multi and stat == "mean":
                 ax.scatter(
-                    x + offsets[vi],
+                    x_positions + offsets[variant_idx],
                     min_vals,
                     color="black",
                     marker="v",
@@ -255,8 +271,8 @@ def _plot_many_qpus_comparison(
                 )
 
         ax.set_title(method)
-        ax.set_xticks(x)
-        ax.set_xticklabels(ms)
+        ax.set_xticks(x_positions)
+        ax.set_xticklabels(partition_counts)
         if idx >= 4:
             ax.set_xlabel("Number of 8-qubit QPUs (m)")
         ax.set_ylabel("E-bits")
@@ -265,26 +281,34 @@ def _plot_many_qpus_comparison(
             ax.legend(fontsize=7)
 
     ax = axes[-1]
-    gp_vals, dg_vals, tp_vals, best_mean_vals, best_min_vals = [], [], [], [], []
-    for m in ms:
-        m_rows_mean = [r for r in sub if int(r["num_partitions"]) == m and r.get(col_mean, "") != ""]
-        m_rows_min = [r for r in sub if int(r["num_partitions"]) == m and r.get(col_min, "") != ""]
-        ref = m_rows_mean[0] if m_rows_mean else m_rows_min[0]
-        gp_vals.append(int(ref["analytical_gate_packed_noncore"]))
-        dg_vals.append(int(ref["analytical_detached_gate_noncore"]))
-        tp_vals.append(int(ref["analytical_two_phase_lb"]))
-        best_mean_vals.append(min(float(r[col_mean]) for r in m_rows_mean) if m_rows_mean else np.nan)
-        best_min_vals.append(min(float(r[col_min]) for r in m_rows_min) if m_rows_min else np.nan)
-    ax.plot(ms, gp_vals, marker="o", label="GATE_PACKED + n/2")
-    ax.plot(ms, dg_vals, marker="s", label="DETACHED_GATE + n/2")
-    ax.plot(ms, tp_vals, marker="^", label="Two-pass (LB)")
+    gate_packed_vals, detached_gate_vals, two_phase_vals, best_mean_vals, best_min_vals = [], [], [], [], []
+    for num_partitions in partition_counts:
+        rows_mean = [
+            row
+            for row in suite_rows
+            if int(row["num_partitions"]) == num_partitions and row.get(col_mean, "") != ""
+        ]
+        rows_min = [
+            row
+            for row in suite_rows
+            if int(row["num_partitions"]) == num_partitions and row.get(col_min, "") != ""
+        ]
+        ref = rows_mean[0] if rows_mean else rows_min[0]
+        gate_packed_vals.append(int(ref["analytical_gate_packed_noncore"]))
+        detached_gate_vals.append(int(ref["analytical_detached_gate_noncore"]))
+        two_phase_vals.append(int(ref["analytical_two_phase_lb"]))
+        best_mean_vals.append(min(float(row[col_mean]) for row in rows_mean) if rows_mean else np.nan)
+        best_min_vals.append(min(float(row[col_min]) for row in rows_min) if rows_min else np.nan)
+    ax.plot(partition_counts, gate_packed_vals, marker="o", label="GATE_PACKED + n/2")
+    ax.plot(partition_counts, detached_gate_vals, marker="s", label="DETACHED_GATE + n/2")
+    ax.plot(partition_counts, two_phase_vals, marker="^", label="Two-pass (LB)")
     if multi:
-        ax.plot(ms, best_mean_vals, marker="*", linewidth=2, label="Best transpiled (mean)")
-        ax.plot(ms, best_min_vals, marker="D", linewidth=1.8, linestyle="--", label="Best transpiled (min)")
+        ax.plot(partition_counts, best_mean_vals, marker="*", linewidth=2, label="Best transpiled (mean)")
+        ax.plot(partition_counts, best_min_vals, marker="D", linewidth=1.8, linestyle="--", label="Best transpiled (min)")
     else:
-        ax.plot(ms, best_mean_vals, marker="*", linewidth=2, label="Best transpiled")
+        ax.plot(partition_counts, best_mean_vals, marker="*", linewidth=2, label="Best transpiled")
     ax.set_title("Best Transpiled vs Analytical")
-    ax.set_xticks(ms)
+    ax.set_xticks(partition_counts)
     ax.set_xlabel("Number of 8-qubit QPUs (m)")
     ax.set_ylabel("E-bits")
     ax.grid(alpha=0.3)
@@ -305,99 +329,106 @@ def _plot_many_qpus_comparison(
 
 def _plot_delta_heatmap(summary_rows: list[dict[str, str]], stat: str = "mean", relative: bool = False) -> None:
     """Plot heatmap of delta = transpiled - (core + extra SWAPs) (or relative % change) across canonical configs."""
-    variants = [v for v, _, _ in _active_variants(summary_rows)]
-    sub = [r for r in summary_rows if r["variant"] in variants]
-    if not sub:
+    variants = [variant_key for variant_key, _, _ in _active_variants(summary_rows)]
+    filtered_rows = [row for row in summary_rows if row["variant"] in variants]
+    if not filtered_rows:
         return
-    num_runs = max(int(r.get("num_runs", 1)) for r in sub)
+    num_runs = max(int(row.get("num_runs", 1)) for row in filtered_rows)
 
     col_keys = sorted(
-        {(r["suite"], int(r["num_partitions"]), int(r["num_qubits"])) for r in sub},
-        key=lambda t: (0 if t[0] == "few_qpus" else 1, t[1], t[2]),
+        {(row["suite"], int(row["num_partitions"]), int(row["num_qubits"])) for row in filtered_rows},
+        key=lambda item: (0 if item[0] == "few_qpus" else 1, item[1], item[2]),
     )
-    row_keys = [(m, v) for m in METHODS for v in variants]
+    row_keys = [(method, variant) for method in METHODS for variant in variants]
 
-    short_lbl = {
+    short_labels = {
         "qiskit_opt1_fwd": "QK-fwd",
         "qiskit_opt1_rev": "QK-rev",
         "pytket_dqc_exact": "TK",
     }
 
-    kind_lbl = "Relative Change (%)" if relative else "Delta"
+    kind_label = "Relative Change (%)" if relative else "Delta"
     fig, axes = plt.subplots(1, 2, figsize=(23, 10), sharey=True)
     for ax, phase, title in zip(
         axes,
         ("pre", "post"),
         (
-            f"Pre-Extraction {kind_lbl} ({stat.upper()}, {num_runs} runs)",
-            f"Post-Extraction {kind_lbl} ({stat.upper()}, {num_runs} runs)",
+            f"Pre-Extraction {kind_label} ({stat.upper()}, {num_runs} runs)",
+            f"Post-Extraction {kind_label} ({stat.upper()}, {num_runs} runs)",
         ),
     ):
         metric = f"delta_{phase}_{stat}"
         base_metric = f"core_plus_extra_{phase}_{stat}"
-        mat = np.full((len(row_keys), len(col_keys)), np.nan)
-        status_mat: list[list[str]] = [["" for _ in col_keys] for _ in row_keys]
-        for ri, (m_name, v_name) in enumerate(row_keys):
-            for ci, (suite, m, n) in enumerate(col_keys):
+        matrix = np.full((len(row_keys), len(col_keys)), np.nan)
+        status_matrix: list[list[str]] = [["" for _ in col_keys] for _ in row_keys]
+        for row_idx, (method_name, variant_name) in enumerate(row_keys):
+            for col_idx, (suite, num_partitions, num_qubits) in enumerate(col_keys):
                 match = [
-                    r
-                    for r in sub
-                    if r["suite"] == suite
-                    and int(r["num_partitions"]) == m
-                    and int(r["num_qubits"]) == n
-                    and r["method"] == m_name
-                    and r["variant"] == v_name
+                    row
+                    for row in filtered_rows
+                    if row["suite"] == suite
+                    and int(row["num_partitions"]) == num_partitions
+                    and int(row["num_qubits"]) == num_qubits
+                    and row["method"] == method_name
+                    and row["variant"] == variant_name
                 ]
                 if match:
-                    status_mat[ri][ci] = match[0].get("non_ok_statuses", "")
+                    status_matrix[row_idx][col_idx] = match[0].get("non_ok_statuses", "")
                     if match[0].get(metric, "") != "":
                         val = float(match[0][metric])
                         if relative:
                             base_str = match[0].get(base_metric, "")
                             base_val = float(base_str) if base_str != "" else 0.0
                             if base_val != 0.0:
-                                mat[ri, ci] = 100.0 * val / base_val
+                                matrix[row_idx, col_idx] = 100.0 * val / base_val
                         else:
-                            mat[ri, ci] = val
+                            matrix[row_idx, col_idx] = val
 
-        vmax = max(10, int(np.nanpercentile(np.abs(mat[~np.isnan(mat)]), 95))) if not np.all(np.isnan(mat)) else 10
-        im = ax.imshow(mat, cmap="RdBu_r", vmin=-vmax, vmax=vmax, aspect="auto")
-        for ri in range(len(row_keys)):
-            for ci in range(len(col_keys)):
-                val = mat[ri, ci]
+        vmax = (
+            max(10, int(np.nanpercentile(np.abs(matrix[~np.isnan(matrix)]), 95)))
+            if not np.all(np.isnan(matrix))
+            else 10
+        )
+        image = ax.imshow(matrix, cmap="RdBu_r", vmin=-vmax, vmax=vmax, aspect="auto")
+        for row_idx in range(len(row_keys)):
+            for col_idx in range(len(col_keys)):
+                val = matrix[row_idx, col_idx]
                 if np.isnan(val):
-                    st = status_mat[ri][ci]
-                    lbl = (
+                    status = status_matrix[row_idx][col_idx]
+                    cell_label = (
                         "PERR"
-                        if "partitioner_error" in st
-                        else ("ERR" if "extractor_error" in st else ("TO" if "timeout" in st else "-"))
+                        if "partitioner_error" in status
+                        else ("ERR" if "extractor_error" in status else ("TO" if "timeout" in status else "-"))
                     )
                 elif relative:
-                    lbl = f"{val:+.1f}%"
+                    cell_label = f"{val:+.1f}%"
                 else:
-                    lbl = _fmt_num(val, is_mean=(stat == "mean"), signed=True)
-                ax.text(ci, ri, lbl, ha="center", va="center", fontsize=5.8 if relative else 6.2)
+                    cell_label = _fmt_num(val, is_mean=(stat == "mean"), signed=True)
+                ax.text(col_idx, row_idx, cell_label, ha="center", va="center", fontsize=5.8 if relative else 6.2)
         ax.set_xticks(np.arange(len(col_keys)))
         ax.set_xticklabels(
-            [f"{'F' if s == 'few_qpus' else 'M'}\nm={m}\nn={n}" for s, m, n in col_keys],
+            [
+                f"{'F' if suite == 'few_qpus' else 'M'}\nm={num_partitions}\nn={num_qubits}"
+                for suite, num_partitions, num_qubits in col_keys
+            ],
             fontsize=7,
         )
-        for ci in range(1, len(col_keys)):
-            prev_s, prev_m, _ = col_keys[ci - 1]
-            curr_s, curr_m, _ = col_keys[ci]
-            if curr_s != prev_s or (curr_s == "few_qpus" and curr_m != prev_m):
-                ax.axvline(ci - 0.5, color="black", linewidth=1.2)
-        for ri in range(1, len(row_keys)):
-            if row_keys[ri][0] != row_keys[ri - 1][0]:
-                ax.axhline(ri - 0.5, color="black", linewidth=1.2)
+        for col_idx in range(1, len(col_keys)):
+            prev_suite, prev_partitions, _ = col_keys[col_idx - 1]
+            curr_suite, curr_partitions, _ = col_keys[col_idx]
+            if curr_suite != prev_suite or (curr_suite == "few_qpus" and curr_partitions != prev_partitions):
+                ax.axvline(col_idx - 0.5, color="black", linewidth=1.2)
+        for row_idx in range(1, len(row_keys)):
+            if row_keys[row_idx][0] != row_keys[row_idx - 1][0]:
+                ax.axhline(row_idx - 0.5, color="black", linewidth=1.2)
         ax.set_title(f"{title} (negative = beats matched core + extra SWAPs)")
-        cbar = fig.colorbar(im, ax=ax, shrink=0.8)
+        colorbar = fig.colorbar(image, ax=ax, shrink=0.8)
         if relative:
-            cbar.set_label("% change vs core + extra SWAPs")
+            colorbar.set_label("% change vs core + extra SWAPs")
 
     axes[0].set_yticks(np.arange(len(row_keys)))
     axes[0].set_yticklabels(
-        [f"{m} ({short_lbl.get(v, v)})" for m, v in row_keys],
+        [f"{method} ({short_labels.get(variant, variant)})" for method, variant in row_keys],
         fontsize=8,
     )
     fig.tight_layout()
@@ -409,22 +440,26 @@ def _plot_delta_heatmap(summary_rows: list[dict[str, str]], stat: str = "mean", 
 
 def _plot_mechanism_scatter(summary_rows: list[dict[str, str]]) -> None:
     """Scatter plot of mean mirror-pair SWAP co-location fraction vs mean e-bit delta."""
-    variants = [v for v, _, _ in _active_variants(summary_rows)]
-    sub = [r for r in summary_rows if r["variant"] in variants and r.get("delta_pre_mean", "") != ""]
-    if not sub:
+    variants = [variant_key for variant_key, _, _ in _active_variants(summary_rows)]
+    filtered_rows = [
+        row
+        for row in summary_rows
+        if row["variant"] in variants and row.get("delta_pre_mean", "") != ""
+    ]
+    if not filtered_rows:
         return
-    num_runs = max(int(r.get("num_runs", 1)) for r in sub)
+    num_runs = max(int(row.get("num_runs", 1)) for row in filtered_rows)
     fig, axes = plt.subplots(1, 2, figsize=(13, 5))
     for ax, metric, title in zip(
         axes, ("delta_pre_mean", "delta_post_mean"), ("Pre-Extraction (Mean)", "Post-Extraction (Mean)")
     ):
         for method in METHODS:
-            pts = [r for r in sub if r["method"] == method and r.get(metric, "") != ""]
-            if not pts:
+            points = [row for row in filtered_rows if row["method"] == method and row.get(metric, "") != ""]
+            if not points:
                 continue
-            xs = [float(r["swap_colocation_frac_mean"]) for r in pts]
-            ys = [float(r[metric]) for r in pts]
-            ax.scatter(xs, ys, label=method, alpha=0.8)
+            x_values = [float(row["swap_colocation_frac_mean"]) for row in points]
+            y_values = [float(row[metric]) for row in points]
+            ax.scatter(x_values, y_values, label=method, alpha=0.8)
         ax.axhline(0, color="black", linestyle="--", linewidth=1)
         ax.set_xlabel(f"Mean Mirror-Pair SWAP Co-Location Fraction ({num_runs} runs)")
         ax.set_ylabel("Mean Delta vs Core + extra SWAPs (e-bits)")
