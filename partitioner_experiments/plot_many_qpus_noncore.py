@@ -1,5 +1,4 @@
 import ast
-from math import floor
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -7,9 +6,12 @@ from matplotlib.patches import Patch
 import numpy as np
 
 
-def _add_swap_ebits(count, num_qubits):
-    """Non-core QFT: add the floor(n/2) end-of-circuit teleportation e-bits."""
-    return count + floor(num_qubits / 2)
+def _add_swap_ebits(ebit_count, num_qubits, num_partitions):
+    """Non-core QFT: add +2 e-bits per cross-QPU mirror SWAP pair for equal-sized QPUs."""
+    qpu_size = num_qubits // num_partitions
+    local_swaps = (qpu_size // 2) if (num_partitions % 2 == 1) else 0
+    cross_qpu_swaps = (num_qubits // 2) - local_swaps
+    return ebit_count + 2 * cross_qpu_swaps
 
 
 def _extra_swap_ebits_from_layout(final_layout, num_qubits):
@@ -102,8 +104,8 @@ def _draw_whiskers(x_positions, centers, mins, maxs):
 
 def _summarize_records(records: list[dict], group_key: str, mode: str) -> tuple[list[int], int, list[dict], list[dict]]:
     grouped = {}
-    for rec in records:
-        grouped.setdefault(rec[group_key], []).append(rec)
+    for record in records:
+        grouped.setdefault(record[group_key], []).append(record)
 
     keys = []
     qpu_size = records[0]["qpu_size"]
@@ -126,11 +128,11 @@ def _summarize_records(records: list[dict], group_key: str, mode: str) -> tuple[
                         post = post + extra
                 else:
                     pre, post = None, None
-            elif mode == "core_half_n":
+            elif mode == "core_equal_swap":
                 if pre is not None:
-                    pre = _add_swap_ebits(pre, record["num_qubits"])
+                    pre = _add_swap_ebits(pre, record["num_qubits"], record["num_partitions"])
                 if post is not None:
-                    post = _add_swap_ebits(post, record["num_qubits"])
+                    post = _add_swap_ebits(post, record["num_qubits"], record["num_partitions"])
             pre_vals.append(pre)
             post_vals.append(post)
 
@@ -306,7 +308,7 @@ def plot_results():
     ]
     core_analytical_names = [
         "Packed Gates (Ours)",
-        "Detached Gates (Ours)",
+        "Detached Gates (Ours, unbounded)",
     ]
     noncore_analytical_filenames = [
         "results-data-linear-topology.txt",
@@ -347,7 +349,7 @@ def plot_results():
         transpiled_time_stats[method_name] = t_stats_noncore
 
     for filename, method_name in zip(core_analytical_filenames, core_analytical_names):
-        keys, _, e_stats, t_stats = _summarize_records(_parse_results_file(read_folderpath / filename), "num_partitions", "core_half_n")
+        keys, _, e_stats, t_stats = _summarize_records(_parse_results_file(read_folderpath / filename), "num_partitions", "core_equal_swap")
         assert keys == partition_counts_ref, f"Partition count mismatch for {method_name}"
         analytical_e_stats[method_name] = e_stats
         analytical_time_stats[method_name] = t_stats
@@ -387,18 +389,19 @@ def plot_results():
 
     for analytical_idx, method in enumerate(analytical_method_names):
         color = colors[len(partitioner_method_names) + analytical_idx]
-        _plot_ebit_series(x_positions, width * slot, width, analytical_e_stats[method], color, y_max_ebit, hatched=False, label=method)
+        is_core_analytical = method in core_analytical_names
+        _plot_ebit_series(x_positions, width * slot, width, analytical_e_stats[method], color, y_max_ebit, hatched=is_core_analytical, label=method)
         slot += 1
 
     plt.xlabel("Number of QPUs")
     plt.ylabel("E-bit Count")
-    plt.title(f"Non-core E-bit Count (median with min/max: Core+SWAP vs. Transpiled) vs. Number of {qpu_size}-qubit QPUs")
+    plt.title(f"Full QFT E-bit Count vs. Number of {qpu_size}-Qubit QPUs")
     plt.xticks(x_positions + width * (num_bars - 1) / 2, partition_counts)
     plt.margins(y=0.12)
     handles, labels = plt.gca().get_legend_handles_labels()
     handles += [
-        Patch(facecolor="lightgray", hatch="///", edgecolor="black", label="Core + SWAP (final layout)"),
-        Patch(facecolor="lightgray", edgecolor="none", label="Transpiled / Analytical"),
+        Patch(facecolor="lightgray", hatch="///", edgecolor="black", label="Core + SWAPs"),
+        Patch(facecolor="lightgray", edgecolor="none", label="Native Full QFT"),
     ]
     plt.legend(handles=handles, loc='upper left')
     plt.savefig(write_folderpath / "bar_chart_e_bit_count_vs_num_qpus.png", bbox_inches="tight")
@@ -436,18 +439,19 @@ def plot_results():
 
     for analytical_idx, method in enumerate(analytical_method_names):
         color = colors[len(partitioner_method_names) + analytical_idx]
-        _plot_time_series(x_positions, width * slot, width, analytical_time_stats[method], color, time_max_overall, formatter, hatched=False, label=method)
+        is_core_analytical = method in core_analytical_names
+        _plot_time_series(x_positions, width * slot, width, analytical_time_stats[method], color, time_max_overall, formatter, hatched=is_core_analytical, label=method)
         slot += 1
 
     plt.xlabel("Number of QPUs")
     plt.ylabel("Time (seconds)")
-    plt.title(f"Time (median with min/max: Core vs. Transpiled) vs. Number of {qpu_size}-qubit QPUs")
+    plt.title(f"Full QFT Circuit Partitioning Runtime vs. Number of {qpu_size}-Qubit QPUs")
     plt.xticks(x_positions + width * (num_bars - 1) / 2, partition_counts)
     plt.margins(y=0.12)
     handles, labels = plt.gca().get_legend_handles_labels()
     handles += [
-        Patch(facecolor="lightgray", hatch="///", edgecolor="black", label="Core"),
-        Patch(facecolor="lightgray", edgecolor="none", label="Transpiled / Analytical"),
+        Patch(facecolor="lightgray", hatch="///", edgecolor="black", label="Core + SWAPs"),
+        Patch(facecolor="lightgray", edgecolor="none", label="Native Full QFT"),
     ]
     plt.legend(handles=handles, loc='upper left')
     plt.savefig(write_folderpath / "bar_chart_time_vs_num_qpus.png", bbox_inches="tight")
