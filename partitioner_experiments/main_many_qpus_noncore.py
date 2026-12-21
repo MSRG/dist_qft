@@ -15,10 +15,9 @@ from disqco.parti.FM.FM_methods import set_initial_partitions
 from disqco.parti.FM.multilevel_FM import MLFM_recursive
 from disqco.parti.genetic.genetic_algorithm_original import \
     Genetic_Partitioning
-from pytket import OpType
 from pytket.circuit import Circuit as PytketCircuit
 from pytket.extensions.qiskit import qiskit_to_tk
-from pytket.passes import SquashCustom
+from pytket.passes import SequencePass
 from pytket_dqc_cpp.allocators import Annealing, HypergraphPartitioning
 from pytket_dqc_cpp.allocators import Random as RandomAllocator
 from pytket_dqc_cpp.distributors import (Distributor,
@@ -28,7 +27,6 @@ from pytket_dqc_cpp.refiners import (DetachedGates, EagerHTypeMerge,
                                      IntertwinedDTypeMerge, NeighbouringDTypeMerge,
                                      RepeatRefiner, SequenceRefiner, VertexCover)
 from pytket_dqc_cpp.utils import DQCPass, ebit_cost
-from pytket_dqc_cpp.utils.gateset import dqc_1_qubit, tk1_to_euler
 from qiskit import QuantumCircuit as QiskitCircuit
 from qiskit import transpile
 from qiskit.circuit.library import QFT
@@ -77,34 +75,13 @@ def get_QFT_circuit_pytket(num_qubits, seed=None):
     for i in range(num_qubits // 2):
         circ.SWAP(i, num_qubits - 1 - i)
 
-    swap_tmpl = PytketCircuit(2)
-    swap_tmpl.SWAP(0, 1)
-    DQCPass().apply(swap_tmpl)
-    swap_cmds = swap_tmpl.get_commands()
-
-    out = PytketCircuit(circ.n_qubits, name=circ.name)
-    num_swaps = 0
-    for cmd in circ.get_commands():
-        if cmd.op.type == OpType.SWAP:
-            num_swaps += 1
-            q0, q1 = cmd.qubits
-            qmap = {swap_tmpl.qubits[0]: q0, swap_tmpl.qubits[1]: q1}
-            for sc in swap_cmds:
-                out.add_gate(sc.op, [qmap[q] for q in sc.qubits])
-        else:
-            out.add_gate(cmd.op, cmd.qubits)
-    out.add_phase(circ.phase + swap_tmpl.phase * num_swaps)
-    SquashCustom(dqc_1_qubit, tk1_to_euler).apply(out)
-
-    clean = PytketCircuit(out.n_qubits, name=out.name)
-    for cmd in out.get_commands():
-        if cmd.op.type == OpType.Rz:
-            angle = float(cmd.op.params[0]) % 2.0
-            if np.isclose(angle, 0.0, atol=1e-12) or np.isclose(angle, 2.0, atol=1e-12):
-                continue
-        clean.add_gate(cmd.op, cmd.qubits)
-    clean.add_phase(out.phase)
-    return clean
+    dqc_pass = SequencePass([
+        p for p in DQCPass().get_sequence()
+        if p.to_dict().get("StandardPass", {}).get("name") != "RemoveRedundancies"
+    ])
+    dqc_pass.apply(circ)
+    circ.name = "$$QFT$$"
+    return circ
 
 
 def _test_GCP(circuit, qpu_sizes, num_partitions, gate_packing, seed):
