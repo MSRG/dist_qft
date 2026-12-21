@@ -32,6 +32,8 @@ from pytket_dqc_cpp.utils.gateset import dqc_1_qubit, tk1_to_euler
 from qiskit import QuantumCircuit as QiskitCircuit
 from qiskit import transpile
 from qiskit.circuit.library import QFT
+from qiskit.transpiler.passes import ElidePermutations
+from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
 
 SEEDS = [56426435, 123456, 987654, 246810, 135791]
 
@@ -45,13 +47,26 @@ def get_QFT_circuit_qiskit(num_qubits, seed=SEEDS[0]):
             circ.cp(np.pi / 2 ** (j - i), num_qubits-1-i, num_qubits-1-j)
     for i in range(num_qubits // 2):
         circ.swap(num_qubits - 1 - i, i)
-    return transpile(
-        circ,
+    pm = generate_preset_pass_manager(
+        optimization_level=3,
         basis_gates=['u', 'cp'],
-        optimization_level=1,
         approximation_degree=1.0,
         seed_transpiler=seed,
     )
+    for stage_name in pm.stages:
+        stage = getattr(pm, stage_name)
+        if stage is None:
+            continue
+        new_tasks = []
+        for task in stage._tasks:
+            if isinstance(task, list):
+                filtered = [p for p in task if not isinstance(p, ElidePermutations)]
+                if filtered:
+                    new_tasks.append(filtered)
+            elif not isinstance(task, ElidePermutations):
+                new_tasks.append(task)
+        stage._tasks = new_tasks
+    return pm.run(circ)
 
 def get_QFT_circuit_pytket(num_qubits, seed=None):
     circ = PytketCircuit(num_qubits, name="$$QFT$$")
