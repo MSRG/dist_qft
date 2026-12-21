@@ -142,12 +142,17 @@ def _summarize_records(records: list[dict], group_key: str, mode: str) -> tuple[
             "post_med": post_med, "post_min": post_min, "post_max": post_max,
         })
 
-        time_med, time_min, time_max = _agg_median_minmax([record.get("time") for record in group])
+        time_med, time_min, time_max = _agg_median_minmax(
+            [record.get("time") for record in group if record.get("pre") is not None]
+        )
         total_time_med, total_time_min, total_time_max = _agg_median_minmax(
             [
                 record["time"] + record["time_fixing"]
                 for record in group
-                if record.get("time") is not None and record.get("time_fixing") is not None
+                if record.get("pre") is not None
+                and record.get("post") is not None
+                and record.get("time") is not None
+                and record.get("time_fixing") is not None
             ]
         )
         t_stats.append({
